@@ -2,13 +2,13 @@
 
 ## Completed last session
 
-- [x] ~~`pdfopen` sibling CLI (PDF Expert only) + GitHub repo~~
-- [x] ~~Suite-wide quoted-glob / PDF-only convention (`lib/pdftools-globs.sh`, CONVENTIONS)~~
-- [x] ~~Retrofit bash tools + `pdfocr`; suite membership wiring~~
+- [x] ~~Fix symlink-safe `SCRIPT_DIR` across bash tools + `CONVENTIONS.md`~~
+- [x] ~~`pdfopen` linked into `/usr/local/bin` (user `sudo`)~~
 
 ## Immediate
 
 - Continue staggered release queue: **pdfstamp** (smoke-test + approve → public/release → pin in `VERSIONS` → suite patch release) — see `RELEASE-QUEUE.md`
+- When releasing next tools, include the `SCRIPT_DIR`/`realpath` fix in the patch bump (already on disk; not yet tagged)
 - When ready: release/pin `pdfopen` (and optionally re-pin retrofitted tools that bumped patch versions)
 
 ## Follow-ups
@@ -29,7 +29,8 @@
 - Suite release = BOM: bump `VERSIONS` + `CHANGELOG.md` + GitHub Release in the **same sitting** as the tool publish.
 - Unregistered domain candidates never go in git or Pages; specs that might name them stay private until registration.
 - Static Pages under `docs/`: ship `.nojekyll` before tagging a suite release that depends on the site.
-- Adding a tool = `CONVENTIONS.md` checklist + later pin in `VERSIONS` once released; `/usr/local/bin` may need `sudo` (`ls -ld` first).
+- Adding a tool = `CONVENTIONS.md` checklist + later pin in `VERSIONS` once released; `/usr/local/bin` may need `sudo` (`ls -ld` first) — hand the user the exact `sudo ln -sf` command; do not attempt in-agent sudo.
+- After changes that depend on script location / vendored `lib/`: smoke via `/usr/local/bin/<tool>`, not only the repo path (bats miss the symlink case).
 - Scripts with heredocs: use the Write tool.
 - **PDF smoke fixtures:** never open `printf '%%PDF…'` stubs in a real viewer — use a valid minimal PDF (or future `pdfblank`) for live PDF Expert / Preview checks. Mock-`open` bats may keep stubs.
 - **Duplicate args:** suite glob helper treats duplicates as a skip that contributes to exit 1 (tests updated accordingly).

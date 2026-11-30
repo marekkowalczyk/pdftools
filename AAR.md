@@ -2,6 +2,25 @@
 
 Continuous improvement log. Each session ends with a brief review: what went well, what didn't, what to change. This is the POOGI (Process Of Ongoing Improvement) record for this project.
 
+## 2026-11-30 — SCRIPT_DIR vs /usr/local/bin symlink
+
+**What went well:**
+- Error (`lib/pdftools-globs.sh: No such file`) pointed straight at `SCRIPT_DIR` resolving to `/usr/local/bin` when invoked via the installer symlink.
+- One-line `realpath "${BASH_SOURCE[0]}"` fix applied suite-wide; documented in `CONVENTIONS.md` so new tools inherit it.
+- Live symlink meant the fix was on PATH immediately without reinstall.
+
+**What didn't go well:**
+- Glob retrofit shipped with `dirname "$0"` — bats call the repo path, so they never exercised the install layout. First real `/usr/local/bin/pdfstamp` use failed.
+- `pdfopen` was on `TOOLS` but not pinned/`ln`'d; `command not found` until the user ran `sudo ln -sf …`. Agent `sudo` cannot prompt for a password.
+- **Recurring (from 2026-09-30):** root-owned `/usr/local/bin` — hand the user the exact `sudo ln -sf` command instead of attempting sudo in-agent.
+
+**What we'll do differently:**
+- After any change that sources `lib/` (or otherwise depends on script location): smoke via `command -v tool` / `/usr/local/bin/tool`, not only `./tool` from the repo.
+- New/unpinned tools: after creating the repo, give the user `sudo ln -sf ~/repos/<tool>/<tool> /usr/local/bin/<tool>` in the same reply (do not wait for `VERSIONS` pin).
+- Keep `SCRIPT_DIR="$(cd "$(dirname "$(realpath "${BASH_SOURCE[0]}")")" && pwd)"` as the suite preamble (already in `CONVENTIONS.md`).
+
+---
+
 ## 2026-11-24 — pdfopen + suite-wide globs
 
 **What went well:**
