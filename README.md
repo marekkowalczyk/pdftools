@@ -2,7 +2,7 @@
 
 A **versioned suite** of Unix CLI tools for PDF document production. Each tool lives in its own repository and ships its own releases. This repository is the **bundle**: installer, conventions, and a bill of materials (BOM) that pins which tool versions belong together.
 
-**Current suite release:** [v1.1.2](https://github.com/marekkowalczyk/pdftools/releases/tag/v1.1.2)  
+**Current suite release:** [v1.1.3](https://github.com/marekkowalczyk/pdftools/releases/tag/v1.1.3)  
 **Site:** [marekkowalczyk.github.io/pdftools](https://marekkowalczyk.github.io/pdftools/)
 
 ## Tools
@@ -20,7 +20,7 @@ A **versioned suite** of Unix CLI tools for PDF document production. Each tool l
 | [pdfa4](https://github.com/marekkowalczyk/pdfa4) | Normalize pages to A4 (fit, white pad) | v1.1.1 |
 | [pdfopen](https://github.com/marekkowalczyk/pdfopen) | Open PDFs in PDF Expert | v1.0.0 |
 
-Pins live in [`VERSIONS`](VERSIONS). All 10 suite tools are pinned in `v1.1.2`.
+Pins live in [`VERSIONS`](VERSIONS). All 10 suite tools are pinned in `v1.1.3`.
 
 ## How the suite is versioned
 

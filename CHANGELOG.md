@@ -2,6 +2,12 @@
 
 All notable changes to the **pdftools** suite (installer + bill of materials) are recorded here. Individual tools keep their own changelogs and semver tags.
 
+## [1.1.3] — 2026-12-11
+
+### Changed
+
+- `pdftools update` immediately re-execs the newly pulled `pdftools` script whenever `pdftools` itself updates, so new post-update hooks and `TOOLS` entries take effect on the very first run
+
 ## [1.1.2] — 2026-12-11
 
 ### Added
