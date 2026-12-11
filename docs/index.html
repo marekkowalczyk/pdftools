@@ -46,7 +46,26 @@
       </div>
 
       <pre class="install" tabindex="0"><code>git clone https://github.com/marekkowalczyk/pdftools.git
-cd pdftools &amp;&amp; bash install.sh</code></pre>
+cd pdftools &amp;&amp; ./pdftools install
+pdftools status</code></pre>
+
+      <section class="tools" aria-labelledby="cli-heading">
+        <h2 id="cli-heading">Managing the suite</h2>
+        <dl>
+          <dt>install</dt>
+          <dd>Clone pinned tools from <code>VERSIONS</code> (or <code>--head</code> for latest default branches), set up deps, and symlink to <code>/usr/local/bin</code></dd>
+          <dt>update</dt>
+          <dd>Pull <code>pdftools</code> and update tools to new pins (or fast-forward with <code>--head</code>)</dd>
+          <dt>status</dt>
+          <dd>Show pins, checked-out refs, git state, and symlink health (alias: <code>list</code>)</dd>
+          <dt>doctor</dt>
+          <dd>Verify <code>PATH</code>, symlinks, Python <code>.venv</code>s, and external dependencies</dd>
+          <dt>test</dt>
+          <dd>Run test suites across <code>pdftools</code> and cloned tools</dd>
+          <dt>uninstall</dt>
+          <dd>Remove managed symlinks without deleting git repos</dd>
+        </dl>
+      </section>
 
       <section class="tools" aria-labelledby="tools-heading">
         <h2 id="tools-heading">Tools in the suite</h2>
