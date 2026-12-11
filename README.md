@@ -2,25 +2,25 @@
 
 A **versioned suite** of Unix CLI tools for PDF document production. Each tool lives in its own repository and ships its own releases. This repository is the **bundle**: installer, conventions, and a bill of materials (BOM) that pins which tool versions belong together.
 
-**Current suite release:** [v1.0.0](https://github.com/marekkowalczyk/pdftools/releases/tag/v1.0.0)  
+**Current suite release:** [v1.1.0](https://github.com/marekkowalczyk/pdftools/releases/tag/v1.1.0)  
 **Site:** [marekkowalczyk.github.io/pdftools](https://marekkowalczyk.github.io/pdftools/)
 
 ## Tools
 
 | Tool | What it does | Suite pin |
 |------|--------------|-----------|
-| [pdfclean](https://github.com/marekkowalczyk/pdfclean) | Compress PDFs in-place via cpdfsqueeze | — (queued) |
-| [mdtopdf](https://github.com/marekkowalczyk/mdtopdf) | Convert Markdown to PDF via Pandoc | — (queued) |
-| [pdfocr](https://github.com/marekkowalczyk/pdfocr) | OCR a PDF and embed the text layer | v1.3.0 |
-| [pdflogo](https://github.com/marekkowalczyk/pdflogo) | Stamp a logo onto a PDF | — (queued) |
-| [pdfstamp](https://github.com/marekkowalczyk/pdfstamp) | Add filename watermark to a PDF | — (queued) |
-| [pdfrem](https://github.com/marekkowalczyk/pdfrem) | Remove stamped-on text (e.g. from pdfstamp) from a PDF | — (queued) |
-| [pdfbates](https://github.com/marekkowalczyk/pdfbates) | Add Bates numbers to a PDF | — (queued) |
-| [pdfsecret](https://github.com/marekkowalczyk/pdfsecret) | Add "Tajemnica przedsiębiorstwa" overlay | — (queued) |
-| [pdfa4](https://github.com/marekkowalczyk/pdfa4) | Normalize pages to A4 (fit, white pad) | v1.1.0 |
-| [pdfopen](https://github.com/marekkowalczyk/pdfopen) | Open PDFs in PDF Expert | — (queued) |
+| [pdfclean](https://github.com/marekkowalczyk/pdfclean) | Surgical image and structural PDF compression | v2.0.0 |
+| [mdtopdf](https://github.com/marekkowalczyk/mdtopdf) | Convert Markdown to PDF via Pandoc | v1.0.1 |
+| [pdfocr](https://github.com/marekkowalczyk/pdfocr) | OCR a PDF and embed the text layer | v1.3.1 |
+| [pdflogo](https://github.com/marekkowalczyk/pdflogo) | Stamp a logo onto a PDF | v1.1.1 |
+| [pdfstamp](https://github.com/marekkowalczyk/pdfstamp) | Add filename watermark to a PDF | v1.2.1 |
+| [pdfrem](https://github.com/marekkowalczyk/pdfrem) | Remove stamped-on text (e.g. from pdfstamp) from a PDF | v1.0.1 |
+| [pdfbates](https://github.com/marekkowalczyk/pdfbates) | Add Bates numbers to a PDF | v1.0.0 |
+| [pdfsecret](https://github.com/marekkowalczyk/pdfsecret) | Add "Tajemnica przedsiębiorstwa" overlay | v1.0.0 |
+| [pdfa4](https://github.com/marekkowalczyk/pdfa4) | Normalize pages to A4 (fit, white pad) | v1.1.1 |
+| [pdfopen](https://github.com/marekkowalczyk/pdfopen) | Open PDFs in PDF Expert | v1.0.0 |
 
-Pins live in [`VERSIONS`](VERSIONS). The installer only installs **pinned** tools. Remaining tools join the BOM as they complete the [release queue](RELEASE-QUEUE.md).
+Pins live in [`VERSIONS`](VERSIONS). All 10 suite tools are pinned in `v1.1.0`.
 
 ## How the suite is versioned
 
@@ -73,8 +73,8 @@ All tools follow shared [CLI and Unix citizenship conventions](CONVENTIONS.md) �
 
 ## Dependencies
 
-- `cpdf` — pdflogo, pdfstamp, pdfrem, pdfbates, pdfsecret, pdfa4
-- `cpdfsqueeze` — pdfclean
+- `cpdf` — pdflogo, pdfstamp, pdfrem, pdfbates, pdfsecret, pdfa4 (optional for pdfclean)
+- `pikepdf` + `Pillow` (`.venv`), optional `jpegtran` — pdfclean
 - `pandoc`, `exiftool`, `yq` — mdtopdf
 - macOS `open` / PDF Expert — pdfopen
 - See each tool's repo for its full dependency list
