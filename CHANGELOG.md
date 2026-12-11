@@ -2,6 +2,34 @@
 
 All notable changes to the **pdftools** suite (installer + bill of materials) are recorded here. Individual tools keep their own changelogs and semver tags.
 
+## [1.1.0] — 2026-12-11
+
+### Added
+
+- Umbrella `pdftools` CLI (`install`, `update`, `uninstall`, `status`/`list`, `doctor`, `test`, `completion zsh|bash`)
+- `Makefile`, `hooks/pre-commit`, and bats test suite (`tests/pdftools.bats`)
+- `-V` standard short alias for `--version` across `CONVENTIONS.md` and the suite
+- Pinned all 10 suite tools in `VERSIONS`
+
+### Fixed
+
+- `lib/pdftools-globs.sh`: quoted globs with spaces, multi-level `a/b/**/*.pdf` globstar paths, and literal filenames containing glob metacharacters
+
+### Pins
+
+| Tool | Tag |
+|------|-----|
+| pdfclean | v2.0.0 |
+| pdflogo | v1.1.1 |
+| pdfstamp | v1.2.1 |
+| pdfrem | v1.0.1 |
+| pdfbates | v1.0.0 |
+| pdfsecret | v1.0.0 |
+| mdtopdf | v1.0.1 |
+| pdfocr | v1.3.1 |
+| pdfa4 | v1.1.1 |
+| pdfopen | v1.0.0 |
+
 ## [1.0.0] — 2026-11-08
 
 ### Added
