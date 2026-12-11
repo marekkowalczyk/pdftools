@@ -291,6 +291,36 @@ setup_isolated_suite() {
     [ "$(git -C "$REPOS/pdfa4" describe --tags --exact-match HEAD)" = "v1.2.0" ]
 }
 
+@test "update re-execs newly pulled pdftools immediately so new hooks run on first update" {
+    make_tool_remote pdfa4 v1.1.0
+    setup_isolated_suite 'pdfa4=v1.1.0'
+
+    run "$SUITE_CLONE/pdftools" install --no-completions
+    [ "$status" -eq 0 ]
+
+    # Push an updated pdftools script that echoes a marker inside the re-execed post-update path
+    local bump="$WORK/bump-reexec"
+    git clone --quiet "$REMOTES/pdftools.git" "$bump"
+    python3 -c '
+p = open("'"$bump"'/pdftools").read()
+old = "        install_completions 0\n        return 0"
+new = "        say \"REEXEC_POST_UPDATE_HOOK\"\n        install_completions 0\n        return 0"
+assert old in p, "anchor not found"
+open("'"$bump"'/pdftools", "w").write(p.replace(old, new, 1))
+'
+    git -C "$bump" add pdftools
+    git -C "$bump" commit --quiet -m "add post-update hook marker"
+    git -C "$bump" push --quiet origin master
+    rm -rf "$bump"
+
+    run "$SUITE_CLONE/pdftools" update
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"pdftools: updated"* ]]
+    [[ "$output" == *"REEXEC_POST_UPDATE_HOOK"* ]]
+    [ -f "$PDFTOOLS_ZSH_COMPLETION_DIR/_pdftools" ]
+    [ -f "$PDFTOOLS_BASH_COMPLETION_DIR/pdftools" ]
+}
+
 @test "update --head switches detached tag to default branch and fast-forwards" {
     make_tool_remote pdfa4 v1.1.0
     setup_isolated_suite 'pdfa4=v1.1.0'
