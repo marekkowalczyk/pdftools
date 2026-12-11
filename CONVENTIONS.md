@@ -50,7 +50,7 @@ If a required dependency is missing, print `dependency: not found` to stderr (st
 - Non-PDF paths matched by a broad pattern are skipped with the not-a-PDF warning.
 - Shared implementation: vendor [`lib/pdftools-globs.sh`](lib/pdftools-globs.sh) into each bash tool repo and `source` it. Set `TOOL_NAME` then call `pdftools_expand_args files`. Python tools mirror the same semantics.
 - **Symlink-safe `SCRIPT_DIR`.** Install puts a symlink in `/usr/local/bin`; resolve before sourcing so `lib/` is found in the tool repo: `SCRIPT_DIR="$(cd "$(dirname "$(realpath "${BASH_SOURCE[0]}")")" && pwd)"`. Do not use `dirname "$0"` alone — that resolves to `/usr/local/bin`.
-- **macOS bash 3.2.** Shared bash helpers must run on `/bin/bash` 3.2 (no `nameref`, no `globstar`). Use portable array/`eval` patterns; implement `**` via `find` when needed.
+- **macOS bash 3.2.** Shared bash helpers and CLI scripts must run on `/bin/bash` 3.2 (no `nameref` / `local -n`, no `declare -A`, no `mapfile`, no `globstar`). Under `set -u`, guard empty array expansions (`[ "${#arr[@]}" -gt 0 ]`) before referencing `"${arr[@]}"`. Use portable array/`eval` patterns and implement `**` via `find` when needed.
 - **Live viewer smoke.** Never open stub/`printf` PDF bytes in PDF Expert or Preview. Use a valid minimal PDF (or future `pdfblank`) for real-app checks; mock-`open` bats may keep stubs.
 
 ## In-place file modification
