@@ -1204,8 +1204,21 @@ doctor_check_tool() {
     fi
 
     case "$tool" in
-        pdfa4|pdflogo|pdfstamp|pdfrem|pdfbates|pdfsecret)
+        pdfa4|pdfstamp|pdfrem|pdfbates|pdfsecret)
             check_cmd_dep "$tool" "cpdf" "required" "brew install cpdf"
+            ;;
+        pdflogo)
+            check_cmd_dep "pdflogo" "cpdf" "required" "brew install cpdf"
+            local xdg_logo_dir="${XDG_CONFIG_HOME:-$HOME/.config}/pdflogo"
+            if [ -n "${PDFLOGO_LOGO:-}" ] && [ -r "${PDFLOGO_LOGO}" ]; then
+                doc_ok "pdflogo: logo configured via PDFLOGO_LOGO ($PDFLOGO_LOGO)"
+            elif [ -r "$xdg_logo_dir/default.pdf" ]; then
+                doc_ok "pdflogo: default logo configured ($xdg_logo_dir/default.pdf)"
+            elif [ -r "$xdg_logo_dir/config" ] && grep -qE '^[[:space:]]*logo[[:space:]]*=' "$xdg_logo_dir/config"; then
+                doc_ok "pdflogo: logo configured in $xdg_logo_dir/config"
+            else
+                doc_warn "pdflogo: no default logo configured (run 'pdflogo --init /path/to/logo.pdf')"
+            fi
             ;;
         pdfclean)
             local has_venv=0 has_cpdf=0
