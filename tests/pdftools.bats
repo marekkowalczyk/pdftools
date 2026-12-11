@@ -18,6 +18,8 @@ setup() {
     export PDFTOOLS_GITHUB_BASE="file://$REMOTES"
     export PDFTOOLS_REPOS_DIR="$REPOS"
     export PDFTOOLS_BIN_DIR="$BINDIR"
+    export PDFTOOLS_ZSH_COMPLETION_DIR="$WORK/zsh-comp"
+    export PDFTOOLS_BASH_COMPLETION_DIR="$WORK/bash-comp"
     unset PDFTOOLS_CHANNEL || true
     unset PDFTOOLS_PREFIX || true
     unset PDFTOOLS_VERSIONS_FILE || true
@@ -547,18 +549,76 @@ setup_isolated_suite() {
     [[ "$output" == *"shell:zsh"* ]]
 }
 
-@test "completion rejects missing or unsupported shell names" {
+@test "completion rejects missing or unsupported actions" {
     run "$PDFTOOLS_BIN" completion
     [ "$status" -eq 1 ]
-    [[ "$output" == *"pdftools: completion requires a shell name"* ]]
+    [[ "$output" == *"pdftools: completion requires an argument"* ]]
 
     run "$PDFTOOLS_BIN" completion fish
     [ "$status" -eq 1 ]
-    [[ "$output" == *"pdftools: unsupported shell 'fish'"* ]]
+    [[ "$output" == *"pdftools: unsupported completion action 'fish'"* ]]
 
     run "$PDFTOOLS_BIN" help completion
     [ "$status" -eq 0 ]
-    [[ "$output" == *"Usage: pdftools completion <zsh|bash>"* ]]
+    [[ "$output" == *"Usage: pdftools completion <zsh|bash|install|uninstall>"* ]]
+}
+
+@test "install writes autoload completions by default and respects --no-completions and --dry-run" {
+    make_tool_remote pdfa4 v1.1.0
+    setup_isolated_suite 'pdfa4=v1.1.0'
+
+    # --dry-run previews without writing
+    run "$SUITE_CLONE/pdftools" install --dry-run
+    [ "$status" -eq 0 ]
+    [ ! -f "$PDFTOOLS_ZSH_COMPLETION_DIR/_pdftools" ]
+    [ ! -f "$PDFTOOLS_BASH_COMPLETION_DIR/pdftools" ]
+
+    # --no-completions skips writing completion files
+    run "$SUITE_CLONE/pdftools" install --no-completions
+    [ "$status" -eq 0 ]
+    [ ! -f "$PDFTOOLS_ZSH_COMPLETION_DIR/_pdftools" ]
+    [ ! -f "$PDFTOOLS_BASH_COMPLETION_DIR/pdftools" ]
+
+    # default install writes both zsh and bash completion files
+    run "$SUITE_CLONE/pdftools" install
+    [ "$status" -eq 0 ]
+    [ -f "$PDFTOOLS_ZSH_COMPLETION_DIR/_pdftools" ]
+    [ -f "$PDFTOOLS_BASH_COMPLETION_DIR/pdftools" ]
+    grep -q '^#compdef pdftools$' "$PDFTOOLS_ZSH_COMPLETION_DIR/_pdftools"
+    grep -q '^# bash completion for pdftools$' "$PDFTOOLS_BASH_COMPLETION_DIR/pdftools"
+}
+
+@test "completion install/uninstall and uninstall --all manage completion files cleanly" {
+    make_tool_remote pdfa4 v1.1.0
+    setup_isolated_suite 'pdfa4=v1.1.0'
+
+    run "$SUITE_CLONE/pdftools" completion install
+    [ "$status" -eq 0 ]
+    [ -f "$PDFTOOLS_ZSH_COMPLETION_DIR/_pdftools" ]
+    [ -f "$PDFTOOLS_BASH_COMPLETION_DIR/pdftools" ]
+
+    run "$SUITE_CLONE/pdftools" completion uninstall
+    [ "$status" -eq 0 ]
+    [ ! -e "$PDFTOOLS_ZSH_COMPLETION_DIR/_pdftools" ]
+    [ ! -e "$PDFTOOLS_BASH_COMPLETION_DIR/pdftools" ]
+
+    # Does not delete unrelated files without pdftools header
+    mkdir -p "$PDFTOOLS_ZSH_COMPLETION_DIR"
+    echo "# custom file" > "$PDFTOOLS_ZSH_COMPLETION_DIR/_pdftools"
+    run "$SUITE_CLONE/pdftools" completion uninstall
+    [ "$status" -eq 0 ]
+    [ -f "$PDFTOOLS_ZSH_COMPLETION_DIR/_pdftools" ]
+
+    # Re-install via pdftools install and verify uninstall --all cleans them up
+    rm -f "$PDFTOOLS_ZSH_COMPLETION_DIR/_pdftools"
+    run "$SUITE_CLONE/pdftools" install
+    [ "$status" -eq 0 ]
+    [ -f "$PDFTOOLS_ZSH_COMPLETION_DIR/_pdftools" ]
+
+    run "$SUITE_CLONE/pdftools" uninstall --all
+    [ "$status" -eq 0 ]
+    [ ! -e "$PDFTOOLS_ZSH_COMPLETION_DIR/_pdftools" ]
+    [ ! -e "$PDFTOOLS_BASH_COMPLETION_DIR/pdftools" ]
 }
 
 # --- symlink invocation -------------------------------------------------------

@@ -45,6 +45,7 @@ OPT_QUIET=0
 OPT_DRY_RUN=0
 OPT_NO_DEPS=0
 OPT_NO_SELF=0
+OPT_NO_COMPLETIONS=0
 
 # Pending sudo actions (collected when BINDIR is not writable)
 SUDO_CMDS=()
@@ -400,6 +401,7 @@ Options:
   --repos-dir DIR       Sibling repos directory (default: parent of pdftools repo)
   --no-deps             Skip per-tool dependency setup (.venv / make deps)
   --no-self             On update, skip pulling the pdftools repo itself
+  --no-completions      Skip installing/updating autoload shell completions
   -n, --dry-run         Preview actions without making changes
   -v, --verbose         Verbose output
   -q, --quiet           Suppress all non-error stdout
@@ -540,15 +542,24 @@ EOF
             ;;
         completion)
             cat <<EOF
-Usage: pdftools completion <zsh|bash>
+Usage: pdftools completion <zsh|bash|install|uninstall>
 
-Print a shell tab-completion script for pdftools to stdout.
+Print or manage shell tab-completion scripts for pdftools.
 
-Setup:
-  # zsh (~/.zshrc)
+Subcommands:
+  zsh         Print zsh completion script to stdout
+  bash        Print bash completion script to stdout
+  install     Install completion files into autoload dirs (no ~/.zshrc edit)
+  uninstall   Remove installed autoload completion files
+
+Autoload directories (also refreshed automatically by install/update):
+  zsh   \$(brew --prefix)/share/zsh/site-functions/_pdftools
+        (override with PDFTOOLS_ZSH_COMPLETION_DIR)
+  bash  \${XDG_DATA_HOME:-~/.local/share}/bash-completion/completions/pdftools
+        (override with PDFTOOLS_BASH_COMPLETION_DIR)
+
+Fallback if no writable autoload dir is available:
   eval "\$(pdftools completion zsh)"
-
-  # bash (~/.bashrc or ~/.bash_profile)
   eval "\$(pdftools completion bash)"
 EOF
             ;;
@@ -576,8 +587,10 @@ install_one_tool() {
         chmod +x "$self_script" 2>/dev/null || true
         if link_tool "pdftools" "$self_script"; then
             say "pdftools @ v$VERSION -> $BINDIR/pdftools"
+            install_completions 0
             return 0
         fi
+        install_completions 0
         return 1
     fi
 
@@ -767,6 +780,7 @@ update_self() {
         vlog "pdftools: up to date ($cur_branch)"
     fi
     link_tool "pdftools" "$SUITE_DIR/pdftools" || return 1
+    install_completions 0
     return 0
 }
 
@@ -994,6 +1008,9 @@ cmd_uninstall() {
     local t
     for t in "${targets[@]}"; do
         unlink_tool "$t" || exit_status=1
+        if [ "$t" = "pdftools" ]; then
+            uninstall_completions
+        fi
     done
     print_pending_sudo
     return "$exit_status"
@@ -1301,6 +1318,21 @@ cmd_doctor() {
         doc_warn "core: pdftools not linked at $self_link (run 'pdftools install pdftools')"
     fi
 
+    local zdir bdir comp_found=0
+    zdir="$(zsh_completion_dir || true)"
+    bdir="$(bash_completion_dir || true)"
+    if [ -n "$zdir" ] && [ -f "$zdir/_pdftools" ]; then
+        doc_ok "core: zsh completion ($zdir/_pdftools)"
+        comp_found=1
+    fi
+    if [ -n "$bdir" ] && [ -f "$bdir/pdftools" ]; then
+        doc_ok "core: bash completion ($bdir/pdftools)"
+        comp_found=1
+    fi
+    if [ "$comp_found" -eq 0 ]; then
+        doc_warn "core: shell completions not installed (run 'pdftools completion install')"
+    fi
+
     # Tool checks
     local targets=()
     if [ "${#POS_ARGS[@]}" -gt 0 ]; then
@@ -1587,7 +1619,7 @@ _pdftools() {
                         "*:tool:(\${tools[@]})"
                     ;;
                 completion)
-                    _values 'shell' 'zsh' 'bash'
+                    _values 'action' 'zsh' 'bash' 'install' 'uninstall'
                     ;;
                 help)
                     _describe -t commands 'pdftools command' commands
@@ -1627,7 +1659,7 @@ _pdftools_complete() {
 
     local commands="install update uninstall status list doctor test completion help"
     local tools="${tools_list}"
-    local global_opts="--head --pinned -a --all --prefix --bin-dir --repos-dir --no-deps --no-self -n --dry-run -v --verbose -q --quiet -V --version -h --help"
+    local global_opts="--head --pinned -a --all --prefix --bin-dir --repos-dir --no-deps --no-self --no-completions -n --dry-run -v --verbose -q --quiet -V --version -h --help"
 
     i=1
     while [ "\$i" -lt "\$COMP_CWORD" ]; do
@@ -1662,7 +1694,7 @@ _pdftools_complete() {
 
     case "\$cmd" in
         completion)
-            COMPREPLY=( \$(compgen -W "zsh bash" -- "\$cur") )
+            COMPREPLY=( \$(compgen -W "zsh bash install uninstall" -- "\$cur") )
             ;;
         help)
             COMPREPLY=( \$(compgen -W "\$commands" -- "\$cur") )
@@ -1671,8 +1703,8 @@ _pdftools_complete() {
             if [[ "\$cur" == -* ]]; then
                 local opts="-v --verbose -q --quiet -h --help --prefix --bin-dir --repos-dir"
                 case "\$cmd" in
-                    install)   opts="\$opts --head --pinned -a --all --no-deps -n --dry-run" ;;
-                    update)    opts="\$opts --head --pinned -a --all --no-self --no-deps -n --dry-run" ;;
+                    install)   opts="\$opts --head --pinned -a --all --no-deps --no-completions -n --dry-run" ;;
+                    update)    opts="\$opts --head --pinned -a --all --no-self --no-deps --no-completions -n --dry-run" ;;
                     uninstall) opts="\$opts -a --all -n --dry-run" ;;
                 esac
                 COMPREPLY=( \$(compgen -W "\$opts" -- "\$cur") )
@@ -1687,17 +1719,143 @@ complete -F _pdftools_complete pdftools
 EOF
 }
 
+zsh_completion_dir() {
+    if [ -n "${PDFTOOLS_ZSH_COMPLETION_DIR:-}" ]; then
+        printf '%s\n' "$PDFTOOLS_ZSH_COMPLETION_DIR"
+        return 0
+    fi
+    local cand=""
+    if command -v brew >/dev/null 2>&1; then
+        local bp
+        bp="$(brew --prefix 2>/dev/null || true)"
+        if [ -n "$bp" ] && [ -d "$bp/share/zsh/site-functions" ] && [ -w "$bp/share/zsh/site-functions" ]; then
+            printf '%s\n' "$bp/share/zsh/site-functions"
+            return 0
+        fi
+    fi
+    for cand in /opt/homebrew/share/zsh/site-functions /usr/local/share/zsh/site-functions; do
+        if [ -d "$cand" ] && [ -w "$cand" ]; then
+            printf '%s\n' "$cand"
+            return 0
+        fi
+    done
+    return 1
+}
+
+bash_completion_dir() {
+    if [ -n "${PDFTOOLS_BASH_COMPLETION_DIR:-}" ]; then
+        printf '%s\n' "$PDFTOOLS_BASH_COMPLETION_DIR"
+        return 0
+    fi
+    printf '%s/bash-completion/completions\n' "${XDG_DATA_HOME:-$HOME/.local/share}"
+}
+
+dir_creatable_or_writable() {
+    local d="$1"
+    if [ -d "$d" ]; then
+        [ -w "$d" ]
+        return
+    fi
+    local parent="$d"
+    while [ ! -d "$parent" ] && [ "$parent" != "/" ]; do
+        parent="$(dirname "$parent")"
+    done
+    [ -w "$parent" ]
+}
+
+install_completions() {
+    local announce="${1:-1}"
+    [ "$OPT_NO_COMPLETIONS" -eq 1 ] && return 0
+
+    local zdir="" bdir="" installed=0
+    zdir="$(zsh_completion_dir || true)"
+    bdir="$(bash_completion_dir || true)"
+
+    if [ -n "$zdir" ]; then
+        local zfile="$zdir/_pdftools"
+        if [ "$OPT_DRY_RUN" -eq 1 ]; then
+            drylog "install zsh completion -> $zfile"
+            installed=1
+        elif dir_creatable_or_writable "$zdir"; then
+            mkdir -p "$zdir" 2>/dev/null || true
+            if completion_zsh > "$zfile" 2>/dev/null; then
+                installed=1
+                if [ "$announce" -eq 1 ]; then
+                    say "pdftools: installed zsh completion -> $zfile"
+                else
+                    vlog "pdftools: installed zsh completion -> $zfile"
+                fi
+            fi
+        fi
+    fi
+
+    if [ -n "$bdir" ]; then
+        local bfile="$bdir/pdftools"
+        if [ "$OPT_DRY_RUN" -eq 1 ]; then
+            drylog "install bash completion -> $bfile"
+            installed=1
+        elif dir_creatable_or_writable "$bdir"; then
+            mkdir -p "$bdir" 2>/dev/null || true
+            if completion_bash > "$bfile" 2>/dev/null; then
+                installed=1
+                if [ "$announce" -eq 1 ]; then
+                    say "pdftools: installed bash completion -> $bfile"
+                else
+                    vlog "pdftools: installed bash completion -> $bfile"
+                fi
+            fi
+        fi
+    fi
+
+    if [ "$installed" -eq 0 ] && [ "$announce" -eq 1 ]; then
+        warn "no writable completion directory found; add 'eval \"\$(pdftools completion zsh)\"' to your shell rc"
+        return 1
+    fi
+    return 0
+}
+
+uninstall_completions() {
+    local zdir="" bdir=""
+    zdir="$(zsh_completion_dir || true)"
+    bdir="$(bash_completion_dir || true)"
+
+    if [ -n "$zdir" ] && [ -f "$zdir/_pdftools" ]; then
+        if head -n 1 "$zdir/_pdftools" 2>/dev/null | grep -qx '#compdef pdftools'; then
+            if [ "$OPT_DRY_RUN" -eq 1 ]; then
+                drylog "rm -f $zdir/_pdftools"
+            elif [ -w "$zdir" ]; then
+                rm -f "$zdir/_pdftools"
+                vlog "pdftools: removed $zdir/_pdftools"
+            fi
+        fi
+    fi
+
+    if [ -n "$bdir" ] && [ -f "$bdir/pdftools" ]; then
+        if head -n 1 "$bdir/pdftools" 2>/dev/null | grep -qx '# bash completion for pdftools'; then
+            if [ "$OPT_DRY_RUN" -eq 1 ]; then
+                drylog "rm -f $bdir/pdftools"
+            elif [ -w "$bdir" ]; then
+                rm -f "$bdir/pdftools"
+                vlog "pdftools: removed $bdir/pdftools"
+            fi
+        fi
+    fi
+    return 0
+}
+
 cmd_completion() {
     if [ "${#POS_ARGS[@]}" -eq 0 ]; then
-        die "completion requires a shell name ('zsh' or 'bash')"
+        die "completion requires an argument ('zsh', 'bash', 'install', or 'uninstall')"
     fi
     if [ "${#POS_ARGS[@]}" -gt 1 ]; then
-        die "completion accepts a single shell name ('zsh' or 'bash')"
+        die "completion accepts a single argument ('zsh', 'bash', 'install', or 'uninstall')"
     fi
     case "${POS_ARGS[0]}" in
-        zsh)  completion_zsh ;;
-        bash) completion_bash ;;
-        *)    die "unsupported shell '${POS_ARGS[0]}' (supported: zsh, bash)" ;;
+        zsh)       completion_zsh ;;
+        bash)      completion_bash ;;
+        install)   install_completions 1 ;;
+        uninstall) uninstall_completions ;;
+        *)         die "unsupported completion action '${POS_ARGS[0]}' (supported: zsh, bash, install, uninstall)" ;;
     esac
 }
 
@@ -1763,6 +1921,10 @@ while [ "$#" -gt 0 ]; do
             ;;
         --no-self)
             OPT_NO_SELF=1
+            shift
+            ;;
+        --no-completions)
+            OPT_NO_COMPLETIONS=1
             shift
             ;;
         --prefix)
