@@ -93,7 +93,7 @@ Every tool repo contains:
 
 Adding a tool touches three places in `pdftools`, all in the same change:
 
-1. `TOOLS=(…)` in `install.sh`
+1. `TOOLS=(…)` and `doctor_check_tool()` in `pdftools`
 2. The tools table in `README.md`
 3. The dependency list in `README.md` (e.g. the `cpdf —` line)
 

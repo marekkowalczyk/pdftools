@@ -33,10 +33,38 @@ Pins live in [`VERSIONS`](VERSIONS). The installer only installs **pinned** tool
 ```bash
 git clone https://github.com/marekkowalczyk/pdftools.git
 cd pdftools
-bash install.sh
+./pdftools install        # or: bash install.sh
 ```
 
-For each pin in `VERSIONS`, clones the tool repo (if missing) into the parent directory, checks out that tag, and symlinks the script to `/usr/local/bin` (may need `sudo`).
+This links `pdftools` itself and, for each pin in `VERSIONS`, clones the tool repo (if missing) into the parent directory (`~/repos/<tool>`), checks out that tag, sets up any Python `.venv`, and symlinks the script to `/usr/local/bin`. If `/usr/local/bin` is root-owned, `pdftools` prints the exact `sudo ln -sf` commands to finish linking.
+
+To install all 10 suite tools from their latest default branches (`master`/`main`) instead of waiting for `VERSIONS` pins:
+
+```bash
+pdftools install --head
+```
+
+## Managing the suite (`pdftools`)
+
+Once `pdftools` is on `PATH`, use it as the umbrella command for the suite:
+
+| Command | What it does |
+|---------|--------------|
+| `pdftools install [TOOL...]` | Clone, check out pinned tag (or default branch with `--head`), set up deps, and symlink to `$BINDIR` |
+| `pdftools update [TOOL...]` | Pull `pdftools` (refreshing `VERSIONS`), then update tools to pins (or fast-forward default branches with `--head`) |
+| `pdftools uninstall [TOOL...]` | Remove symlinks from `$BINDIR` (use `--all` for everything; git repos are never deleted) |
+| `pdftools status [TOOL...]` | Show each tool's `VERSIONS` pin, checked-out ref, git state, and symlink status (alias: `list`) |
+| `pdftools doctor [TOOL...]` | Verify `git`, `PATH`, symlinks, Python `.venv`s, and per-tool external dependencies |
+| `pdftools test [TOOL...]` | Run test suites across `pdftools` and cloned tools |
+
+Common options:
+
+- `--head` / `--pinned` — switch between latest default branch (`master`/`main`) and `VERSIONS` pins (default: `pinned`, overrideable via `PDFTOOLS_CHANNEL=head`)
+- `-a`, `--all` — include all suite tools
+- `--prefix DIR` / `--bin-dir DIR` / `--repos-dir DIR` — override install layout (env: `PDFTOOLS_PREFIX`, `PDFTOOLS_BIN_DIR`, `PDFTOOLS_REPOS_DIR`)
+- `-n`, `--dry-run`, `-v`, `--verbose`, `-q`, `--quiet`, `-V`, `--version`, `-h`, `--help`
+
+`install.sh` remains as a thin wrapper around `pdftools install`.
 
 ## Conventions
 

@@ -1,0 +1,1614 @@
+#!/usr/bin/env bash
+# pdftools — umbrella CLI for managing the pdftools suite.
+# Bash 3.2 compatible (macOS /bin/bash).
+
+set -euo pipefail
+
+VERSION="1.1.0"
+TOOL_NAME="pdftools"
+
+resolve_script_path() {
+    local src="$1"
+    if command -v realpath >/dev/null 2>&1; then
+        realpath "$src"
+        return
+    fi
+    local dir target
+    while [ -L "$src" ]; do
+        dir="$(cd -P "$(dirname "$src")" && pwd)"
+        target="$(readlink "$src")"
+        case "$target" in
+            /*) src="$target" ;;
+            *)  src="$dir/$target" ;;
+        esac
+    done
+    dir="$(cd -P "$(dirname "$src")" && pwd)"
+    printf '%s/%s\n' "$dir" "$(basename "$src")"
+}
+
+SCRIPT_PATH="$(resolve_script_path "${BASH_SOURCE[0]}")"
+SUITE_DIR="$(cd "$(dirname "$SCRIPT_PATH")" && pwd)"
+REPOS_DIR="${PDFTOOLS_REPOS_DIR:-$(cd "$SUITE_DIR/.." && pwd)}"
+PREFIX="${PDFTOOLS_PREFIX:-/usr/local}"
+BINDIR="${PDFTOOLS_BIN_DIR:-$PREFIX/bin}"
+VERSIONS_FILE="${PDFTOOLS_VERSIONS_FILE:-$SUITE_DIR/VERSIONS}"
+GITHUB_BASE="${PDFTOOLS_GITHUB_BASE:-https://github.com/marekkowalczyk}"
+
+# Suite membership (canonical order).
+TOOLS=(pdfclean pdflogo pdfstamp pdfrem pdfbates pdfsecret mdtopdf pdfocr pdfa4 pdfopen)
+
+# Runtime options
+TRACK="${PDFTOOLS_CHANNEL:-pinned}"
+OPT_ALL=0
+OPT_VERBOSE=0
+OPT_QUIET=0
+OPT_DRY_RUN=0
+OPT_NO_DEPS=0
+OPT_NO_SELF=0
+
+# Pending sudo actions (collected when BINDIR is not writable)
+SUDO_CMDS=()
+
+# --- output helpers -----------------------------------------------------------
+
+say() {
+    [ "$OPT_QUIET" -eq 1 ] && return 0
+    printf '%s\n' "$*"
+}
+
+vlog() {
+    [ "$OPT_QUIET" -eq 1 ] && return 0
+    [ "$OPT_VERBOSE" -eq 1 ] || return 0
+    printf '%s\n' "$*"
+}
+
+drylog() {
+    [ "$OPT_QUIET" -eq 1 ] && return 0
+    printf '[dry-run] %s\n' "$*"
+}
+
+warn() {
+    printf '%s: %s\n' "$TOOL_NAME" "$*" >&2
+}
+
+die() {
+    warn "$*"
+    exit 1
+}
+
+shell_quote() {
+    local s="$1"
+    printf "'%s'" "$(printf '%s' "$s" | sed "s/'/'\\\\''/g")"
+}
+
+# --- metadata helpers ---------------------------------------------------------
+
+is_suite_tool() {
+    local needle="$1" t
+    for t in "${TOOLS[@]}"; do
+        [ "$t" = "$needle" ] && return 0
+    done
+    return 1
+}
+
+is_known_target() {
+    local needle="$1"
+    [ "$needle" = "pdftools" ] && return 0
+    is_suite_tool "$needle"
+}
+
+pin_for() {
+    local tool="$1" line
+    [ -f "$VERSIONS_FILE" ] || return 0
+    line="$(grep -E "^${tool}=" "$VERSIONS_FILE" 2>/dev/null | tail -n 1 || true)"
+    if [ -n "$line" ]; then
+        printf '%s\n' "${line#*=}"
+    fi
+}
+
+repo_dir_for() {
+    local tool="$1"
+    if [ "$tool" = "pdftools" ]; then
+        printf '%s\n' "$SUITE_DIR"
+    else
+        printf '%s/%s\n' "$REPOS_DIR" "$tool"
+    fi
+}
+
+script_path_for() {
+    local tool="$1"
+    printf '%s/%s\n' "$(repo_dir_for "$tool")" "$tool"
+}
+
+repo_url_for() {
+    local tool="$1"
+    printf '%s/%s.git\n' "${GITHUB_BASE%/}" "$tool"
+}
+
+default_branch_for() {
+    local dir="$1" ref
+    ref="$(git -C "$dir" symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null || true)"
+    if [ -n "$ref" ]; then
+        printf '%s\n' "${ref#origin/}"
+        return 0
+    fi
+    if git -C "$dir" show-ref --verify --quiet refs/remotes/origin/main 2>/dev/null; then
+        printf 'main\n'
+        return 0
+    fi
+    if git -C "$dir" show-ref --verify --quiet refs/remotes/origin/master 2>/dev/null; then
+        printf 'master\n'
+        return 0
+    fi
+    if git -C "$dir" show-ref --verify --quiet refs/heads/main 2>/dev/null; then
+        printf 'main\n'
+        return 0
+    fi
+    if git -C "$dir" show-ref --verify --quiet refs/heads/master 2>/dev/null; then
+        printf 'master\n'
+        return 0
+    fi
+    ref="$(git -C "$dir" symbolic-ref --quiet --short HEAD 2>/dev/null || true)"
+    if [ -n "$ref" ]; then
+        printf '%s\n' "$ref"
+        return 0
+    fi
+    printf 'master\n'
+}
+
+repo_is_dirty() {
+    local dir="$1"
+    [ -n "$(git -C "$dir" status --porcelain 2>/dev/null || true)" ]
+}
+
+repo_current_ref() {
+    local dir="$1" ref
+    ref="$(git -C "$dir" symbolic-ref --quiet --short HEAD 2>/dev/null || true)"
+    if [ -n "$ref" ]; then
+        printf '%s\n' "$ref"
+        return 0
+    fi
+    ref="$(git -C "$dir" describe --tags --exact-match HEAD 2>/dev/null || true)"
+    if [ -n "$ref" ]; then
+        printf '%s\n' "$ref"
+        return 0
+    fi
+    git -C "$dir" rev-parse --short HEAD 2>/dev/null || printf 'unknown\n'
+}
+
+# --- symlink helpers ----------------------------------------------------------
+
+bindir_writable() {
+    if [ -d "$BINDIR" ]; then
+        [ -w "$BINDIR" ]
+        return
+    fi
+    local parent
+    parent="$(dirname "$BINDIR")"
+    while [ ! -d "$parent" ] && [ "$parent" != "/" ]; do
+        parent="$(dirname "$parent")"
+    done
+    [ -w "$parent" ]
+}
+
+link_tool() {
+    local tool="$1" script="$2"
+    local link="$BINDIR/$tool"
+
+    if [ -L "$link" ] && [ "$(readlink "$link")" = "$script" ]; then
+        vlog "$tool: already linked ($link -> $script)"
+        return 0
+    fi
+
+    if [ -e "$link" ] && [ ! -L "$link" ]; then
+        warn "$tool: $link exists and is not a symlink — refusing to overwrite"
+        return 1
+    fi
+
+    if [ "$OPT_DRY_RUN" -eq 1 ]; then
+        drylog "ln -sf $script $link"
+        return 0
+    fi
+
+    if bindir_writable; then
+        mkdir -p "$BINDIR" 2>/dev/null || true
+        if ln -sf "$script" "$link" 2>/dev/null; then
+            vlog "$tool: linked $link -> $script"
+            return 0
+        fi
+    fi
+
+    SUDO_CMDS+=("ln -sf $(shell_quote "$script") $(shell_quote "$link")")
+    warn "$tool: $BINDIR is not writable — run the sudo command printed at the end"
+    return 1
+}
+
+unlink_tool() {
+    local tool="$1"
+    local link="$BINDIR/$tool"
+    local expected
+    expected="$(script_path_for "$tool")"
+
+    if [ ! -e "$link" ] && [ ! -L "$link" ]; then
+        vlog "$tool: not linked ($link does not exist)"
+        return 0
+    fi
+
+    if [ ! -L "$link" ]; then
+        warn "$tool: $link is not a symlink — refusing to remove"
+        return 1
+    fi
+
+    local target
+    target="$(readlink "$link")"
+    case "$target" in
+        "$expected"|"$REPOS_DIR/$tool/"*|"$SUITE_DIR/"*)
+            ;;
+        *)
+            warn "$tool: $link points outside pdftools ($target) — refusing to remove"
+            return 1
+            ;;
+    esac
+
+    if [ "$OPT_DRY_RUN" -eq 1 ]; then
+        drylog "rm -f $link"
+        return 0
+    fi
+
+    if [ -w "$BINDIR" ]; then
+        if rm -f "$link" 2>/dev/null; then
+            say "$tool: removed $link"
+            return 0
+        fi
+    fi
+
+    SUDO_CMDS+=("rm -f $(shell_quote "$link")")
+    warn "$tool: $BINDIR is not writable — run the sudo command printed at the end"
+    return 1
+}
+
+print_pending_sudo() {
+    if [ "${#SUDO_CMDS[@]}" -eq 0 ]; then
+        return 0
+    fi
+    printf '\n' >&2
+    printf 'Run with sudo to finish updating %s:\n' "$BINDIR" >&2
+    local cmd
+    for cmd in "${SUDO_CMDS[@]}"; do
+        printf '  sudo %s\n' "$cmd" >&2
+    done
+}
+
+# --- dependency setup helpers -------------------------------------------------
+
+file_sha() {
+    local f="$1"
+    [ -f "$f" ] || return 0
+    if command -v shasum >/dev/null 2>&1; then
+        shasum "$f" | awk '{print $1}'
+    elif command -v sha256sum >/dev/null 2>&1; then
+        sha256sum "$f" | awk '{print $1}'
+    else
+        cksum "$f" | awk '{print $1}'
+    fi
+}
+
+makefile_has_target() {
+    local dir="$1" target="$2"
+    [ -f "$dir/Makefile" ] && grep -qE "^${target}:" "$dir/Makefile"
+}
+
+setup_tool_deps() {
+    local tool="$1" dir="$2" force_deps="${3:-0}"
+    [ "$OPT_NO_DEPS" -eq 1 ] && return 0
+
+    # mdtopdf Pandoc template symlink (best-effort, non-destructive)
+    if [ "$tool" = "mdtopdf" ] && [ -f "$dir/templates/pdf.latex" ]; then
+        local tpl_dir="$HOME/.pandoc/templates"
+        local tpl_link="$tpl_dir/pdf.latex"
+        if [ ! -e "$tpl_link" ] && [ ! -L "$tpl_link" ]; then
+            if [ "$OPT_DRY_RUN" -eq 1 ]; then
+                drylog "ln -sf $dir/templates/pdf.latex $tpl_link"
+            else
+                if mkdir -p "$tpl_dir" 2>/dev/null && ln -sf "$dir/templates/pdf.latex" "$tpl_link" 2>/dev/null; then
+                    vlog "mdtopdf: linked template $tpl_link"
+                fi
+            fi
+        fi
+    fi
+
+    # Python / Makefile deps setup
+    local needs_deps=0
+    if makefile_has_target "$dir" "deps"; then
+        if [ ! -x "$dir/.venv/bin/python" ] && [ ! -x "$dir/.venv/bin/python3" ]; then
+            needs_deps=1
+        elif [ "$force_deps" -eq 1 ]; then
+            needs_deps=1
+        fi
+        if [ "$needs_deps" -eq 1 ]; then
+            if [ "$OPT_DRY_RUN" -eq 1 ]; then
+                drylog "make -C $dir deps"
+                return 0
+            fi
+            vlog "$tool: running make deps..."
+            local out
+            if [ "$OPT_VERBOSE" -eq 1 ] && [ "$OPT_QUIET" -eq 0 ]; then
+                make -C "$dir" deps || { warn "$tool: make deps failed"; return 1; }
+            else
+                if ! out="$(make -C "$dir" deps 2>&1)"; then
+                    warn "$tool: make deps failed"
+                    printf '%s\n' "$out" >&2
+                    return 1
+                fi
+            fi
+        fi
+        return 0
+    fi
+
+    if [ -f "$dir/requirements.txt" ]; then
+        if [ ! -x "$dir/.venv/bin/python" ] && [ ! -x "$dir/.venv/bin/python3" ]; then
+            needs_deps=1
+        elif [ "$force_deps" -eq 1 ]; then
+            needs_deps=1
+        fi
+        if [ "$needs_deps" -eq 1 ]; then
+            if [ "$OPT_DRY_RUN" -eq 1 ]; then
+                drylog "python3 -m venv $dir/.venv && $dir/.venv/bin/pip install -r $dir/requirements.txt"
+                return 0
+            fi
+            if ! command -v python3 >/dev/null 2>&1; then
+                warn "$tool: python3 not found — cannot set up .venv"
+                return 1
+            fi
+            vlog "$tool: setting up Python .venv..."
+            local out
+            if ! out="$(python3 -m venv "$dir/.venv" 2>&1 && "$dir/.venv/bin/pip" install --quiet -r "$dir/requirements.txt" 2>&1)"; then
+                warn "$tool: failed to install Python dependencies"
+                printf '%s\n' "$out" >&2
+                return 1
+            fi
+        fi
+    fi
+    return 0
+}
+
+# --- usage / version ----------------------------------------------------------
+
+usage_main() {
+    cat <<EOF
+Usage: pdftools [OPTIONS] <command> [ARGS...]
+
+Manage the pdftools CLI suite (clone, checkout, symlink, update, check, test).
+
+Commands:
+  install   [TOOL...]   Install tools (pinned VERSIONS by default, or --head)
+  update    [TOOL...]   Update pdftools and installed tools
+  uninstall [TOOL...]   Remove tool symlinks from BINDIR (keeps git repos)
+  status    [TOOL...]   Show suite tools, pins, git refs, state, and symlinks
+  list      [TOOL...]   Alias for status
+  doctor    [TOOL...]   Check symlinks, Python venvs, and external dependencies
+  test      [TOOL...]   Run test suites across pdftools and installed tools
+  help      [COMMAND]   Show help for a command
+
+Options:
+  --head                Track each tool's default branch (master/main) instead of VERSIONS
+  --pinned              Track pins in VERSIONS (default; overrides PDFTOOLS_CHANNEL)
+  -a, --all             Include all suite tools (not just pinned tools)
+  --prefix DIR          Install prefix (default: /usr/local; BINDIR=DIR/bin)
+  --bin-dir DIR         Symlink directory (default: \$PREFIX/bin)
+  --repos-dir DIR       Sibling repos directory (default: parent of pdftools repo)
+  --no-deps             Skip per-tool dependency setup (.venv / make deps)
+  --no-self             On update, skip pulling the pdftools repo itself
+  -n, --dry-run         Preview actions without making changes
+  -v, --verbose         Verbose output
+  -q, --quiet           Suppress all non-error stdout
+  -V, --version         Print version and exit
+  -h, --help            Show this help and exit
+
+Environment:
+  PDFTOOLS_CHANNEL      Default track: pinned (default) or head
+  PDFTOOLS_PREFIX       Default prefix (default: /usr/local)
+  PDFTOOLS_BIN_DIR      Override symlink directory
+  PDFTOOLS_REPOS_DIR    Override sibling repos directory
+
+Examples:
+  pdftools install                    Install pinned tools from VERSIONS + link pdftools
+  pdftools install --head             Install all 10 suite tools from default branches
+  pdftools install --head pdfclean    Install one unpinned tool from its default branch
+  pdftools update                     Update pdftools and all pinned tools
+  pdftools update --head              Fast-forward pdftools and all cloned tools
+  pdftools status                     Show version, git state, and symlink status
+  pdftools doctor                     Verify dependencies, venvs, and symlinks
+  pdftools test                       Run test suites across all cloned tools
+EOF
+}
+
+usage_cmd() {
+    local cmd="$1"
+    case "$cmd" in
+        install)
+            cat <<EOF
+Usage: pdftools install [OPTIONS] [TOOL...]
+
+Install suite tools into \$REPOS_DIR and symlink executables into \$BINDIR.
+
+By default, installs tools pinned in VERSIONS (plus symlinks pdftools itself).
+Pass --head to install from each tool's default branch (master/main); with no
+tool names, --head installs all 10 suite tools.
+
+Options:
+  --head                Install from default branch instead of VERSIONS pins
+  --pinned              Install from VERSIONS pins (default)
+  -a, --all             Iterate all suite tools (skips unpinned unless --head)
+  --no-deps             Skip make deps / Python .venv setup
+  --prefix DIR          Install prefix (default: /usr/local)
+  --bin-dir DIR         Symlink directory (default: \$PREFIX/bin)
+  --repos-dir DIR       Sibling repos directory
+  -n, --dry-run         Preview without cloning, installing deps, or symlinking
+  -v, --verbose         Verbose output
+  -q, --quiet           Suppress stdout
+EOF
+            ;;
+        update)
+            cat <<EOF
+Usage: pdftools update [OPTIONS] [TOOL...]
+
+Update the pdftools suite and tool repositories.
+
+In pinned mode (default): pulls pdftools (refreshing VERSIONS), then checks out
+each pinned tool's tag (cloning newly pinned tools).
+In --head mode: pulls pdftools, then fast-forwards cloned tools on their default
+branch (pass --all or tool names to clone missing tools). Dirty repos and custom
+feature branches are skipped with a warning.
+
+Options:
+  --head                Fast-forward default branches instead of VERSIONS pins
+  --pinned              Check out VERSIONS pins (default)
+  -a, --all             Include uncloned tools when updating
+  --no-self             Do not pull the pdftools repo itself
+  --no-deps             Skip refreshing .venv when requirements.txt changes
+  --prefix DIR          Install prefix (default: /usr/local)
+  --bin-dir DIR         Symlink directory
+  --repos-dir DIR       Sibling repos directory
+  -n, --dry-run         Preview without modifying repos or symlinks
+  -v, --verbose         Verbose output
+  -q, --quiet           Suppress stdout
+EOF
+            ;;
+        uninstall)
+            cat <<EOF
+Usage: pdftools uninstall [OPTIONS] [TOOL...]
+
+Remove symlinks in \$BINDIR that point into \$REPOS_DIR. Git clones are never
+deleted. Requires explicit tool name(s) or --all.
+
+Options:
+  -a, --all             Remove symlinks for all suite tools and pdftools
+  --prefix DIR          Install prefix (default: /usr/local)
+  --bin-dir DIR         Symlink directory
+  --repos-dir DIR       Sibling repos directory
+  -n, --dry-run         Preview without removing symlinks
+  -v, --verbose         Verbose output
+  -q, --quiet           Suppress stdout
+EOF
+            ;;
+        status|list)
+            cat <<EOF
+Usage: pdftools status [OPTIONS] [TOOL...]
+       pdftools list   [OPTIONS] [TOOL...]
+
+Show each tool's VERSIONS pin, checked-out git ref, working-tree state, and
+symlink status in \$BINDIR.
+
+Options:
+  --prefix DIR          Install prefix (default: /usr/local)
+  --bin-dir DIR         Symlink directory
+  --repos-dir DIR       Sibling repos directory
+  -v, --verbose         Include repo paths
+  -q, --quiet           Suppress stdout
+EOF
+            ;;
+        doctor)
+            cat <<EOF
+Usage: pdftools doctor [OPTIONS] [TOOL...]
+
+Check suite health: git, PATH, symlinks in \$BINDIR, Python .venvs, and external
+dependencies for installed tools. Exits 1 if any required check fails.
+
+Options:
+  --prefix DIR          Install prefix (default: /usr/local)
+  --bin-dir DIR         Symlink directory
+  --repos-dir DIR       Sibling repos directory
+  -v, --verbose         Show extra diagnostic details
+  -q, --quiet           Suppress stdout (errors still go to stderr)
+EOF
+            ;;
+        test)
+            cat <<EOF
+Usage: pdftools test [OPTIONS] [TOOL...]
+
+Run test suites across pdftools and cloned suite tools. Uses 'make test' when
+available, bats for bash suites, and pytest (excluding paid API tests) for
+Python suites. Exits 1 if any test suite fails.
+
+Options:
+  --repos-dir DIR       Sibling repos directory
+  -v, --verbose         Stream full test output
+  -q, --quiet           Suppress stdout (failures still report to stderr)
+EOF
+            ;;
+        *)
+            usage_main
+            ;;
+    esac
+}
+
+print_version() {
+    printf 'pdftools %s\n' "$VERSION"
+    if command -v git >/dev/null 2>&1; then
+        git --version
+    else
+        printf 'git: not found\n' >&2
+    fi
+}
+
+# --- subcommand: install ------------------------------------------------------
+
+install_one_tool() {
+    local tool="$1"
+    if [ "$tool" = "pdftools" ]; then
+        local self_script="$SUITE_DIR/pdftools"
+        chmod +x "$self_script" 2>/dev/null || true
+        if link_tool "pdftools" "$self_script"; then
+            say "pdftools @ v$VERSION -> $BINDIR/pdftools"
+            return 0
+        fi
+        return 1
+    fi
+
+    local pin="" ref_label=""
+    if [ "$TRACK" = "pinned" ]; then
+        pin="$(pin_for "$tool")"
+        if [ -z "$pin" ]; then
+            if [ "$OPT_ALL" -eq 1 ] && [ "${#POS_ARGS[@]}" -eq 0 ]; then
+                say "$tool: skipped (not pinned in VERSIONS)"
+                return 0
+            fi
+            warn "$tool is not pinned in VERSIONS (pass --head to install from default branch)"
+            return 1
+        fi
+        ref_label="$pin"
+    fi
+
+    local target url
+    target="$(repo_dir_for "$tool")"
+    url="$(repo_url_for "$tool")"
+
+    if [ ! -d "$target" ]; then
+        if [ "$OPT_DRY_RUN" -eq 1 ]; then
+            if [ "$TRACK" = "pinned" ]; then
+                drylog "git clone --branch $pin $url $target"
+            else
+                drylog "git clone $url $target"
+            fi
+            drylog "ln -sf $target/$tool $BINDIR/$tool"
+            return 0
+        fi
+        vlog "$tool: cloning $url..."
+        if ! git clone --quiet "$url" "$target"; then
+            warn "$tool: git clone failed ($url)"
+            return 1
+        fi
+    fi
+
+    if [ ! -d "$target/.git" ]; then
+        warn "$tool: $target exists and is not a git repo"
+        return 1
+    fi
+
+    if [ "$TRACK" = "pinned" ]; then
+        local cur_ref
+        cur_ref="$(repo_current_ref "$target")"
+        if [ "$cur_ref" != "$pin" ]; then
+            if repo_is_dirty "$target"; then
+                warn "$tool: working tree has local changes — skipping checkout of '$pin'"
+                return 1
+            fi
+            if [ "$OPT_DRY_RUN" -eq 1 ]; then
+                drylog "git -C $target fetch --tags origin && git -C $target checkout $pin"
+            else
+                git -C "$target" fetch --tags --quiet origin 2>/dev/null || git -C "$target" fetch --tags --quiet 2>/dev/null || true
+                if ! git -C "$target" checkout --quiet "$pin" 2>/dev/null; then
+                    warn "$tool: could not check out '$pin'"
+                    return 1
+                fi
+            fi
+        fi
+    else
+        local def_branch cur_branch
+        def_branch="$(default_branch_for "$target")"
+        ref_label="$def_branch"
+        cur_branch="$(git -C "$target" symbolic-ref --quiet --short HEAD 2>/dev/null || true)"
+        if [ "$cur_branch" != "$def_branch" ]; then
+            if repo_is_dirty "$target"; then
+                warn "$tool: working tree has local changes — skipping checkout of '$def_branch'"
+                return 1
+            fi
+            if [ "$OPT_DRY_RUN" -eq 1 ]; then
+                drylog "git -C $target checkout $def_branch"
+            else
+                git -C "$target" fetch --quiet origin 2>/dev/null || true
+                if ! git -C "$target" checkout --quiet "$def_branch" 2>/dev/null; then
+                    warn "$tool: could not check out '$def_branch'"
+                    return 1
+                fi
+            fi
+        fi
+    fi
+
+    local script="$target/$tool"
+    if [ ! -f "$script" ]; then
+        warn "$tool: executable not found at $script"
+        return 1
+    fi
+    if [ "$OPT_DRY_RUN" -eq 0 ]; then
+        chmod +x "$script"
+    fi
+
+    local rc=0
+    setup_tool_deps "$tool" "$target" 0 || rc=1
+    link_tool "$tool" "$script" || rc=1
+
+    if [ "$rc" -eq 0 ] && [ "$OPT_DRY_RUN" -eq 0 ]; then
+        say "$tool @ $ref_label -> $BINDIR/$tool"
+    fi
+    return "$rc"
+}
+
+cmd_install() {
+    if [ "$TRACK" = "pinned" ] && [ ! -f "$VERSIONS_FILE" ]; then
+        die "VERSIONS pin file not found at $VERSIONS_FILE"
+    fi
+
+    local targets=()
+    local link_self=0
+    if [ "${#POS_ARGS[@]}" -gt 0 ]; then
+        local arg
+        for arg in "${POS_ARGS[@]}"; do
+            if ! is_known_target "$arg"; then
+                die "unknown tool '$arg' (valid: pdftools ${TOOLS[*]})"
+            fi
+            targets+=("$arg")
+        done
+    else
+        link_self=1
+        if [ "$TRACK" = "head" ] || [ "$OPT_ALL" -eq 1 ]; then
+            targets=("${TOOLS[@]}")
+        else
+            local t
+            for t in "${TOOLS[@]}"; do
+                if [ -n "$(pin_for "$t")" ]; then
+                    targets+=("$t")
+                fi
+            done
+        fi
+    fi
+
+    local exit_status=0
+    if [ "$link_self" -eq 1 ]; then
+        install_one_tool "pdftools" || exit_status=1
+    fi
+
+    if [ "${#targets[@]}" -eq 0 ]; then
+        if [ "$link_self" -eq 0 ]; then
+            say "No pinned tools found in $VERSIONS_FILE."
+        fi
+    else
+        local t
+        for t in "${targets[@]}"; do
+            install_one_tool "$t" || exit_status=1
+        done
+    fi
+
+    print_pending_sudo
+    return "$exit_status"
+}
+
+# --- subcommand: update -------------------------------------------------------
+
+update_self() {
+    if [ ! -d "$SUITE_DIR/.git" ]; then
+        vlog "pdftools: $SUITE_DIR is not a git repo — skipping self-update"
+        return 0
+    fi
+    if repo_is_dirty "$SUITE_DIR"; then
+        warn "pdftools: working tree has local changes — skipping self-update"
+        return 1
+    fi
+    local cur_branch
+    cur_branch="$(git -C "$SUITE_DIR" symbolic-ref --quiet --short HEAD 2>/dev/null || true)"
+    if [ -z "$cur_branch" ]; then
+        warn "pdftools: detached HEAD — skipping self-update"
+        return 1
+    fi
+    if [ "$OPT_DRY_RUN" -eq 1 ]; then
+        drylog "git -C $SUITE_DIR pull --ff-only origin $cur_branch"
+        return 0
+    fi
+    local before after
+    before="$(git -C "$SUITE_DIR" rev-parse HEAD 2>/dev/null || true)"
+    if ! git -C "$SUITE_DIR" fetch --tags --quiet origin 2>/dev/null; then
+        warn "pdftools: git fetch failed"
+        return 1
+    fi
+    if ! git -C "$SUITE_DIR" pull --ff-only --quiet origin "$cur_branch" 2>/dev/null; then
+        warn "pdftools: cannot fast-forward '$cur_branch' (diverged from origin/$cur_branch)"
+        return 1
+    fi
+    after="$(git -C "$SUITE_DIR" rev-parse HEAD 2>/dev/null || true)"
+    if [ "$before" != "$after" ]; then
+        say "pdftools: updated ($cur_branch ${before:0:7}..${after:0:7})"
+    else
+        vlog "pdftools: up to date ($cur_branch)"
+    fi
+    link_tool "pdftools" "$SUITE_DIR/pdftools" || return 1
+    return 0
+}
+
+update_one_tool() {
+    local tool="$1" explicit="$2"
+    if [ "$tool" = "pdftools" ]; then
+        update_self
+        return
+    fi
+
+    local target
+    target="$(repo_dir_for "$tool")"
+
+    if [ "$TRACK" = "pinned" ]; then
+        local pin
+        pin="$(pin_for "$tool")"
+        if [ -z "$pin" ]; then
+            if [ "$explicit" -eq 1 ]; then
+                warn "$tool is not pinned in VERSIONS (pass --head to update from default branch)"
+                return 1
+            fi
+            vlog "$tool: not pinned in VERSIONS — skipping"
+            return 0
+        fi
+        if [ ! -d "$target" ]; then
+            install_one_tool "$tool"
+            return
+        fi
+        if [ ! -d "$target/.git" ]; then
+            warn "$tool: $target is not a git repo — skipping"
+            return 1
+        fi
+        local req_before=""
+        req_before="$(file_sha "$target/requirements.txt")"
+        local cur_ref
+        cur_ref="$(repo_current_ref "$target")"
+        if [ "$OPT_DRY_RUN" -eq 1 ]; then
+            if [ "$cur_ref" != "$pin" ]; then
+                drylog "git -C $target fetch --tags origin && git -C $target checkout $pin"
+            else
+                drylog "$tool: already at $pin"
+            fi
+            return 0
+        fi
+        if ! git -C "$target" fetch --tags --quiet origin 2>/dev/null; then
+            warn "$tool: git fetch failed"
+            return 1
+        fi
+        if [ "$cur_ref" != "$pin" ]; then
+            if repo_is_dirty "$target"; then
+                warn "$tool: working tree has local changes — skipping checkout of '$pin'"
+                return 1
+            fi
+            if ! git -C "$target" checkout --quiet "$pin" 2>/dev/null; then
+                warn "$tool: could not check out '$pin'"
+                return 1
+            fi
+            say "$tool: updated ($cur_ref -> $pin)"
+        else
+            vlog "$tool: up to date ($pin)"
+        fi
+        local req_after="" force_deps=0
+        req_after="$(file_sha "$target/requirements.txt")"
+        [ "$req_before" != "$req_after" ] && force_deps=1
+        local rc=0
+        setup_tool_deps "$tool" "$target" "$force_deps" || rc=1
+        if [ -f "$target/$tool" ]; then
+            chmod +x "$target/$tool"
+            link_tool "$tool" "$target/$tool" || rc=1
+        fi
+        return "$rc"
+    fi
+
+    # --head mode
+    if [ ! -d "$target" ]; then
+        if [ "$explicit" -eq 1 ] || [ "$OPT_ALL" -eq 1 ]; then
+            install_one_tool "$tool"
+            return
+        fi
+        vlog "$tool: not cloned (run 'pdftools install --head $tool')"
+        return 0
+    fi
+    if [ ! -d "$target/.git" ]; then
+        warn "$tool: $target is not a git repo — skipping"
+        return 1
+    fi
+    if repo_is_dirty "$target"; then
+        warn "$tool: working tree has local changes — skipping update"
+        return 1
+    fi
+
+    local def_branch cur_branch
+    def_branch="$(default_branch_for "$target")"
+    cur_branch="$(git -C "$target" symbolic-ref --quiet --short HEAD 2>/dev/null || true)"
+
+    if [ -n "$cur_branch" ] && [ "$cur_branch" != "$def_branch" ]; then
+        warn "$tool: on branch '$cur_branch' (not default branch '$def_branch') — skipping update"
+        return 1
+    fi
+
+    local req_before=""
+    req_before="$(file_sha "$target/requirements.txt")"
+    local before=""
+    before="$(git -C "$target" rev-parse HEAD 2>/dev/null || true)"
+
+    if [ "$OPT_DRY_RUN" -eq 1 ]; then
+        if [ -z "$cur_branch" ]; then
+            drylog "git -C $target fetch origin && git -C $target checkout $def_branch && git -C $target pull --ff-only origin $def_branch"
+        else
+            drylog "git -C $target pull --ff-only origin $def_branch"
+        fi
+        return 0
+    fi
+
+    # Ensure remote tracks branches even if repo was originally single-branch/shallow.
+    if [ -z "$cur_branch" ]; then
+        git -C "$target" config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*' 2>/dev/null || true
+    fi
+
+    if ! git -C "$target" fetch --tags --quiet origin 2>/dev/null; then
+        warn "$tool: git fetch failed"
+        return 1
+    fi
+
+    # Re-detect default branch now that origin refs are fetched.
+    def_branch="$(default_branch_for "$target")"
+
+    if [ -z "$cur_branch" ]; then
+        if ! git -C "$target" checkout --quiet "$def_branch" 2>/dev/null; then
+            if ! git -C "$target" checkout --quiet -b "$def_branch" "origin/$def_branch" 2>/dev/null; then
+                warn "$tool: could not switch to '$def_branch'"
+                return 1
+            fi
+        fi
+    fi
+
+    if ! git -C "$target" pull --ff-only --quiet origin "$def_branch" 2>/dev/null; then
+        warn "$tool: cannot fast-forward '$def_branch' (diverged from origin/$def_branch)"
+        return 1
+    fi
+
+    local after=""
+    after="$(git -C "$target" rev-parse HEAD 2>/dev/null || true)"
+    if [ "$before" != "$after" ]; then
+        say "$tool: updated ($def_branch ${before:0:7}..${after:0:7})"
+    else
+        vlog "$tool: up to date ($def_branch)"
+    fi
+
+    local req_after="" force_deps=0
+    req_after="$(file_sha "$target/requirements.txt")"
+    [ "$req_before" != "$req_after" ] && force_deps=1
+    local rc=0
+    setup_tool_deps "$tool" "$target" "$force_deps" || rc=1
+    if [ -f "$target/$tool" ]; then
+        chmod +x "$target/$tool"
+        link_tool "$tool" "$target/$tool" || rc=1
+    fi
+    return "$rc"
+}
+
+cmd_update() {
+    local exit_status=0
+    local explicit=0
+    local targets=()
+
+    if [ "${#POS_ARGS[@]}" -gt 0 ]; then
+        explicit=1
+        local arg
+        for arg in "${POS_ARGS[@]}"; do
+            if ! is_known_target "$arg"; then
+                die "unknown tool '$arg' (valid: pdftools ${TOOLS[*]})"
+            fi
+            targets+=("$arg")
+        done
+    else
+        if [ "$OPT_NO_SELF" -eq 0 ]; then
+            update_self || exit_status=1
+        fi
+        if [ "$TRACK" = "pinned" ]; then
+            if [ ! -f "$VERSIONS_FILE" ]; then
+                die "VERSIONS pin file not found at $VERSIONS_FILE"
+            fi
+            local t
+            for t in "${TOOLS[@]}"; do
+                if [ -n "$(pin_for "$t")" ]; then
+                    targets+=("$t")
+                fi
+            done
+        else
+            targets=("${TOOLS[@]}")
+        fi
+    fi
+
+    if [ "${#targets[@]}" -gt 0 ]; then
+        local t
+        for t in "${targets[@]}"; do
+            update_one_tool "$t" "$explicit" || exit_status=1
+        done
+    fi
+
+    print_pending_sudo
+    return "$exit_status"
+}
+
+# --- subcommand: uninstall ----------------------------------------------------
+
+cmd_uninstall() {
+    local targets=()
+    if [ "${#POS_ARGS[@]}" -gt 0 ]; then
+        local arg
+        for arg in "${POS_ARGS[@]}"; do
+            if ! is_known_target "$arg"; then
+                die "unknown tool '$arg' (valid: pdftools ${TOOLS[*]})"
+            fi
+            targets+=("$arg")
+        done
+    elif [ "$OPT_ALL" -eq 1 ]; then
+        targets=("${TOOLS[@]}" pdftools)
+    else
+        die "uninstall requires tool name(s) or --all"
+    fi
+
+    local exit_status=0
+    local t
+    for t in "${targets[@]}"; do
+        unlink_tool "$t" || exit_status=1
+    done
+    print_pending_sudo
+    return "$exit_status"
+}
+
+# --- subcommand: status / list ------------------------------------------------
+
+tool_git_state() {
+    local dir="$1"
+    if [ ! -d "$dir" ]; then
+        printf 'not cloned\n'
+        return 0
+    fi
+    if [ ! -d "$dir/.git" ]; then
+        printf 'not git\n'
+        return 0
+    fi
+    local parts=""
+    if repo_is_dirty "$dir"; then
+        parts="dirty"
+    fi
+    local upstream counts ahead behind
+    upstream="$(git -C "$dir" rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>/dev/null || true)"
+    if [ -n "$upstream" ]; then
+        counts="$(git -C "$dir" rev-list --left-right --count "HEAD...$upstream" 2>/dev/null || true)"
+        if [ -n "$counts" ]; then
+            ahead="$(printf '%s' "$counts" | awk '{print $1}')"
+            behind="$(printf '%s' "$counts" | awk '{print $2}')"
+            if [ "${behind:-0}" -gt 0 ]; then
+                parts="${parts:+$parts,}behind:$behind"
+            fi
+            if [ "${ahead:-0}" -gt 0 ]; then
+                parts="${parts:+$parts,}ahead:$ahead"
+            fi
+        fi
+    fi
+    if [ -z "$parts" ]; then
+        printf 'clean\n'
+    else
+        printf '%s\n' "$parts"
+    fi
+}
+
+tool_link_state() {
+    local tool="$1"
+    local link="$BINDIR/$tool"
+    local expected
+    expected="$(script_path_for "$tool")"
+
+    if [ -L "$link" ]; then
+        local target
+        target="$(readlink "$link")"
+        if [ ! -e "$link" ]; then
+            printf 'broken\n'
+        elif [ "$target" = "$expected" ]; then
+            printf 'linked\n'
+        else
+            printf 'other\n'
+        fi
+    elif [ -e "$link" ]; then
+        printf 'file\n'
+    else
+        printf 'missing\n'
+    fi
+}
+
+cmd_status() {
+    local targets=()
+    if [ "${#POS_ARGS[@]}" -gt 0 ]; then
+        local arg
+        for arg in "${POS_ARGS[@]}"; do
+            if ! is_known_target "$arg"; then
+                die "unknown tool '$arg' (valid: pdftools ${TOOLS[*]})"
+            fi
+            targets+=("$arg")
+        done
+    else
+        targets=(pdftools "${TOOLS[@]}")
+    fi
+
+    [ "$OPT_QUIET" -eq 1 ] && return 0
+
+    printf 'pdftools %s  track=%s  repos=%s  bin=%s\n\n' "$VERSION" "$TRACK" "$REPOS_DIR" "$BINDIR"
+
+    local rows_tool=() rows_pin=() rows_ref=() rows_state=() rows_link=() rows_dir=()
+    local w_tool=4 w_pin=3 w_ref=3 w_state=5 w_link=4
+    local t dir pin ref state link
+
+    for t in "${targets[@]}"; do
+        dir="$(repo_dir_for "$t")"
+        if [ "$t" = "pdftools" ]; then
+            pin="v$VERSION"
+        else
+            pin="$(pin_for "$t")"
+            [ -z "$pin" ] && pin="-"
+        fi
+        if [ -d "$dir/.git" ]; then
+            ref="$(repo_current_ref "$dir")"
+        else
+            ref="-"
+        fi
+        state="$(tool_git_state "$dir")"
+        link="$(tool_link_state "$t")"
+
+        rows_tool+=("$t")
+        rows_pin+=("$pin")
+        rows_ref+=("$ref")
+        rows_state+=("$state")
+        rows_link+=("$link")
+        rows_dir+=("$dir")
+
+        [ "${#t}" -gt "$w_tool" ] && w_tool="${#t}"
+        [ "${#pin}" -gt "$w_pin" ] && w_pin="${#pin}"
+        [ "${#ref}" -gt "$w_ref" ] && w_ref="${#ref}"
+        [ "${#state}" -gt "$w_state" ] && w_state="${#state}"
+        [ "${#link}" -gt "$w_link" ] && w_link="${#link}"
+    done
+
+    w_tool=$((w_tool + 2))
+    w_pin=$((w_pin + 2))
+    w_ref=$((w_ref + 2))
+    w_state=$((w_state + 2))
+    w_link=$((w_link + 2))
+
+    if [ "$OPT_VERBOSE" -eq 1 ]; then
+        printf "%-${w_tool}s%-${w_pin}s%-${w_ref}s%-${w_state}s%-${w_link}s%s\n" "TOOL" "PIN" "REF" "STATE" "LINK" "PATH"
+        printf "%-${w_tool}s%-${w_pin}s%-${w_ref}s%-${w_state}s%-${w_link}s%s\n" "----" "---" "---" "-----" "----" "----"
+    else
+        printf "%-${w_tool}s%-${w_pin}s%-${w_ref}s%-${w_state}s%s\n" "TOOL" "PIN" "REF" "STATE" "LINK"
+        printf "%-${w_tool}s%-${w_pin}s%-${w_ref}s%-${w_state}s%s\n" "----" "---" "---" "-----" "----"
+    fi
+
+    local i=0 n="${#rows_tool[@]}"
+    while [ "$i" -lt "$n" ]; do
+        if [ "$OPT_VERBOSE" -eq 1 ]; then
+            printf "%-${w_tool}s%-${w_pin}s%-${w_ref}s%-${w_state}s%-${w_link}s%s\n" \
+                "${rows_tool[$i]}" "${rows_pin[$i]}" "${rows_ref[$i]}" "${rows_state[$i]}" "${rows_link[$i]}" "${rows_dir[$i]}"
+        else
+            printf "%-${w_tool}s%-${w_pin}s%-${w_ref}s%-${w_state}s%s\n" \
+                "${rows_tool[$i]}" "${rows_pin[$i]}" "${rows_ref[$i]}" "${rows_state[$i]}" "${rows_link[$i]}"
+        fi
+        i=$((i + 1))
+    done
+    return 0
+}
+
+# --- subcommand: doctor -------------------------------------------------------
+
+DOC_OK=0
+DOC_WARN=0
+DOC_FAIL=0
+
+doc_ok() {
+    DOC_OK=$((DOC_OK + 1))
+    say "[ok]   $*"
+}
+
+doc_warn() {
+    DOC_WARN=$((DOC_WARN + 1))
+    say "[warn] $*"
+}
+
+doc_fail() {
+    DOC_FAIL=$((DOC_FAIL + 1))
+    if [ "$OPT_QUIET" -eq 1 ]; then
+        warn "$*"
+    else
+        printf '[FAIL] %s\n' "$*"
+    fi
+}
+
+check_cmd_dep() {
+    local tool="$1" cmd="$2" level="$3" hint="${4:-}"
+    if command -v "$cmd" >/dev/null 2>&1; then
+        doc_ok "$tool: $cmd ($(command -v "$cmd"))"
+    else
+        local msg="$tool: $cmd not found"
+        [ -n "$hint" ] && msg="$msg ($hint)"
+        if [ "$level" = "required" ]; then
+            doc_fail "$msg"
+        else
+            doc_warn "$msg"
+        fi
+    fi
+}
+
+doctor_check_tool() {
+    local tool="$1" dir link expected
+    dir="$(repo_dir_for "$tool")"
+    link="$BINDIR/$tool"
+    expected="$(script_path_for "$tool")"
+
+    if [ ! -d "$dir" ]; then
+        doc_fail "$tool: repo not found at $dir"
+        return 0
+    fi
+
+    if [ ! -x "$expected" ]; then
+        doc_fail "$tool: executable missing or not executable at $expected"
+    elif [ -L "$link" ] && [ "$(readlink "$link")" = "$expected" ]; then
+        doc_ok "$tool: linked ($link)"
+    elif [ -L "$link" ] && [ ! -e "$link" ]; then
+        doc_fail "$tool: broken symlink at $link"
+    elif [ ! -e "$link" ]; then
+        doc_warn "$tool: cloned at $dir but not linked in $BINDIR"
+    else
+        doc_warn "$tool: $link points to $(readlink "$link" 2>/dev/null || printf 'regular file') (expected $expected)"
+    fi
+
+    case "$tool" in
+        pdfa4|pdflogo|pdfstamp|pdfrem|pdfbates|pdfsecret)
+            check_cmd_dep "$tool" "cpdf" "required" "brew install cpdf"
+            ;;
+        pdfclean)
+            local has_venv=0 has_cpdf=0
+            if [ -x "$dir/.venv/bin/python" ] && "$dir/.venv/bin/python" -c "import pikepdf, PIL" >/dev/null 2>&1; then
+                has_venv=1
+                doc_ok "pdfclean: .venv ready (pikepdf + Pillow)"
+            else
+                doc_warn "pdfclean: .venv missing pikepdf/Pillow (run 'make -C $dir deps')"
+            fi
+            if command -v cpdf >/dev/null 2>&1; then
+                has_cpdf=1
+                doc_ok "pdfclean: cpdf ($(command -v cpdf))"
+            else
+                doc_warn "pdfclean: optional cpdf not found (brew install cpdf)"
+            fi
+            check_cmd_dep "pdfclean" "jpegtran" "optional" "optional; brew install jpeg-turbo"
+            if [ "$has_venv" -eq 0 ] && [ "$has_cpdf" -eq 0 ]; then
+                doc_fail "pdfclean: no compression backend available (need .venv or cpdf)"
+            fi
+            ;;
+        pdfocr)
+            local py=""
+            if [ -x "$dir/.venv/bin/python3" ]; then
+                py="$dir/.venv/bin/python3"
+            elif [ -x "$dir/.venv/bin/python" ]; then
+                py="$dir/.venv/bin/python"
+            fi
+            if [ -n "$py" ] && "$py" -c "import requests, dotenv" >/dev/null 2>&1; then
+                doc_ok "pdfocr: .venv ready (requests + python-dotenv)"
+            else
+                doc_fail "pdfocr: .venv missing requests/python-dotenv (run 'pdftools install pdfocr')"
+            fi
+            check_cmd_dep "pdfocr" "pdftotext" "optional" "optional for -f/--fast; brew install poppler"
+            ;;
+        mdtopdf)
+            check_cmd_dep "mdtopdf" "pandoc" "required" "brew install pandoc"
+            check_cmd_dep "mdtopdf" "yq" "required" "brew install yq"
+            check_cmd_dep "mdtopdf" "exiftool" "required" "brew install exiftool"
+            if [ -e "$HOME/.pandoc/templates/pdf.latex" ]; then
+                doc_ok "mdtopdf: pandoc template ~/.pandoc/templates/pdf.latex"
+            else
+                doc_warn "mdtopdf: template ~/.pandoc/templates/pdf.latex not linked"
+            fi
+            ;;
+        pdfopen)
+            if [ "$(uname -s)" = "Darwin" ]; then
+                check_cmd_dep "pdfopen" "open" "required"
+                if [ -d "/Applications/PDF Expert.app" ] || [ -d "$HOME/Applications/PDF Expert.app" ]; then
+                    doc_ok "pdfopen: PDF Expert.app installed"
+                else
+                    doc_fail "pdfopen: PDF Expert.app not found in /Applications"
+                fi
+            else
+                doc_warn "pdfopen: macOS-only tool (skipped PDF Expert check on $(uname -s))"
+            fi
+            ;;
+    esac
+}
+
+cmd_doctor() {
+    DOC_OK=0
+    DOC_WARN=0
+    DOC_FAIL=0
+
+    # Core checks
+    check_cmd_dep "core" "git" "required"
+    doc_ok "core: bash $BASH_VERSION"
+
+    case ":$PATH:" in
+        *":$BINDIR:"*) doc_ok "core: $BINDIR is on PATH" ;;
+        *)             doc_warn "core: $BINDIR is not on PATH" ;;
+    esac
+
+    local self_link="$BINDIR/pdftools"
+    if [ -L "$self_link" ] && [ "$(readlink "$self_link")" = "$SUITE_DIR/pdftools" ]; then
+        doc_ok "core: pdftools linked ($self_link)"
+    elif [ -L "$self_link" ] && [ ! -e "$self_link" ]; then
+        doc_fail "core: broken symlink at $self_link"
+    else
+        doc_warn "core: pdftools not linked at $self_link (run 'pdftools install pdftools')"
+    fi
+
+    # Tool checks
+    local targets=()
+    if [ "${#POS_ARGS[@]}" -gt 0 ]; then
+        local arg
+        for arg in "${POS_ARGS[@]}"; do
+            if ! is_known_target "$arg"; then
+                die "unknown tool '$arg' (valid: pdftools ${TOOLS[*]})"
+            fi
+            [ "$arg" = "pdftools" ] && continue
+            targets+=("$arg")
+        done
+    else
+        local t
+        for t in "${TOOLS[@]}"; do
+            if [ -d "$(repo_dir_for "$t")" ] || [ -L "$BINDIR/$t" ]; then
+                targets+=("$t")
+            fi
+        done
+    fi
+
+    if [ "${#targets[@]}" -gt 0 ]; then
+        local t
+        for t in "${targets[@]}"; do
+            doctor_check_tool "$t"
+        done
+    fi
+
+    # Dev/test helpers (informational)
+    check_cmd_dep "dev" "bats" "optional" "needed for 'pdftools test'"
+    check_cmd_dep "dev" "shellcheck" "optional" "recommended for linting"
+
+    say ""
+    say "Summary: $DOC_OK ok, $DOC_WARN warnings, $DOC_FAIL failures"
+    [ "$DOC_FAIL" -eq 0 ]
+}
+
+# --- subcommand: test ---------------------------------------------------------
+
+run_test_command() {
+    local label="$1"
+    shift
+    local out rc=0
+    if [ "$OPT_VERBOSE" -eq 1 ] && [ "$OPT_QUIET" -eq 0 ]; then
+        say "=== $label ==="
+        "$@" || rc=$?
+    else
+        out="$("$@" 2>&1)" || rc=$?
+        if [ "$rc" -ne 0 ]; then
+            printf '%s: FAIL\n' "$label" >&2
+            printf '%s\n' "$out" >&2
+            return "$rc"
+        fi
+    fi
+    return "$rc"
+}
+
+run_in_dir() {
+    local dir="$1"
+    shift
+    (cd "$dir" && "$@")
+}
+
+test_one_tool() {
+    local tool="$1"
+    local dir
+    dir="$(repo_dir_for "$tool")"
+
+    if [ ! -d "$dir" ]; then
+        say "SKIP  $tool (not cloned)"
+        return 2
+    fi
+
+    if [ "$tool" = "pdftools" ]; then
+        if ! command -v bats >/dev/null 2>&1; then
+            warn "pdftools: bats not found — cannot run tests"
+            return 1
+        fi
+        local test_files=()
+        local f
+        for f in "$dir"/tests/*.bats "$dir"/lib/tests/*.bats; do
+            [ -f "$f" ] && test_files+=("$f")
+        done
+        if [ "${#test_files[@]}" -eq 0 ]; then
+            say "SKIP  pdftools (no tests)"
+            return 2
+        fi
+        if run_test_command "pdftools" bats "${test_files[@]}"; then
+            say "PASS  pdftools"
+            return 0
+        fi
+        return 1
+    fi
+
+    if makefile_has_target "$dir" "test"; then
+        if run_test_command "$tool" make -C "$dir" test; then
+            say "PASS  $tool"
+            return 0
+        fi
+        return 1
+    fi
+
+    if [ -d "$dir/tests" ]; then
+        local bats_files=() f
+        for f in "$dir"/tests/*.bats; do
+            [ -f "$f" ] && bats_files+=("$f")
+        done
+        if [ "${#bats_files[@]}" -gt 0 ]; then
+            if ! command -v bats >/dev/null 2>&1; then
+                warn "$tool: bats not found"
+                return 1
+            fi
+            if run_test_command "$tool" bats "${bats_files[@]}"; then
+                say "PASS  $tool"
+                return 0
+            fi
+            return 1
+        fi
+
+        # Python pytest suite (e.g. pdfocr)
+        local py=""
+        if [ -x "$dir/.venv/bin/python" ]; then
+            py="$dir/.venv/bin/python"
+        elif [ -x "$dir/.venv/bin/python3" ]; then
+            py="$dir/.venv/bin/python3"
+        elif command -v python3 >/dev/null 2>&1; then
+            py="python3"
+        fi
+        if [ -n "$py" ] && "$py" -m pytest --version >/dev/null 2>&1; then
+            if run_test_command "$tool" run_in_dir "$dir" "$py" -m pytest tests/ -k "not real_ocr"; then
+                say "PASS  $tool"
+                return 0
+            fi
+            return 1
+        fi
+        say "SKIP  $tool (no test runner available)"
+        return 2
+    fi
+
+    if [ -f "$dir/test_draft_suffix.sh" ]; then
+        if run_test_command "$tool" bash "$dir/test_draft_suffix.sh"; then
+            say "PASS  $tool"
+            return 0
+        fi
+        return 1
+    fi
+
+    say "SKIP  $tool (no tests found)"
+    return 2
+}
+
+cmd_test() {
+    local targets=()
+    if [ "${#POS_ARGS[@]}" -gt 0 ]; then
+        local arg
+        for arg in "${POS_ARGS[@]}"; do
+            if ! is_known_target "$arg"; then
+                die "unknown tool '$arg' (valid: pdftools ${TOOLS[*]})"
+            fi
+            targets+=("$arg")
+        done
+    else
+        targets=(pdftools)
+        local t
+        for t in "${TOOLS[@]}"; do
+            if [ -d "$(repo_dir_for "$t")" ]; then
+                targets+=("$t")
+            fi
+        done
+    fi
+
+    local passed=0 skipped=0 failed=0 rc=0
+    local t
+    for t in "${targets[@]}"; do
+        rc=0
+        test_one_tool "$t" || rc=$?
+        if [ "$rc" -eq 0 ]; then
+            passed=$((passed + 1))
+        elif [ "$rc" -eq 2 ]; then
+            skipped=$((skipped + 1))
+        else
+            failed=$((failed + 1))
+        fi
+    done
+
+    say ""
+    say "Tests: $passed passed, $skipped skipped, $failed failed"
+    [ "$failed" -eq 0 ]
+}
+
+# --- argument parsing & dispatch ----------------------------------------------
+
+CMD=""
+POS_ARGS=()
+SHOW_HELP=0
+SHOW_VERSION=0
+END_OF_OPTS=0
+
+while [ "$#" -gt 0 ]; do
+    if [ "$END_OF_OPTS" -eq 1 ]; then
+        if [ -z "$CMD" ]; then
+            CMD="$1"
+        else
+            POS_ARGS+=("$1")
+        fi
+        shift
+        continue
+    fi
+
+    case "$1" in
+        --)
+            END_OF_OPTS=1
+            shift
+            ;;
+        -h|--help)
+            SHOW_HELP=1
+            shift
+            ;;
+        -V|--version)
+            SHOW_VERSION=1
+            shift
+            ;;
+        -v|--verbose)
+            OPT_VERBOSE=1
+            shift
+            ;;
+        -q|--quiet)
+            OPT_QUIET=1
+            shift
+            ;;
+        -n|--dry-run)
+            OPT_DRY_RUN=1
+            shift
+            ;;
+        -a|--all)
+            OPT_ALL=1
+            shift
+            ;;
+        --head)
+            TRACK="head"
+            shift
+            ;;
+        --pinned)
+            TRACK="pinned"
+            shift
+            ;;
+        --no-deps)
+            OPT_NO_DEPS=1
+            shift
+            ;;
+        --no-self)
+            OPT_NO_SELF=1
+            shift
+            ;;
+        --prefix)
+            [ "$#" -lt 2 ] && die "option '--prefix' requires an argument"
+            PREFIX="$2"
+            BINDIR="$PREFIX/bin"
+            shift 2
+            ;;
+        --prefix=*)
+            PREFIX="${1#*=}"
+            BINDIR="$PREFIX/bin"
+            shift
+            ;;
+        --bin-dir)
+            [ "$#" -lt 2 ] && die "option '--bin-dir' requires an argument"
+            BINDIR="$2"
+            shift 2
+            ;;
+        --bin-dir=*)
+            BINDIR="${1#*=}"
+            shift
+            ;;
+        --repos-dir)
+            [ "$#" -lt 2 ] && die "option '--repos-dir' requires an argument"
+            REPOS_DIR="$2"
+            shift 2
+            ;;
+        --repos-dir=*)
+            REPOS_DIR="${1#*=}"
+            shift
+            ;;
+        -*)
+            die "unknown option '$1' (try 'pdftools --help')"
+            ;;
+        *)
+            if [ -z "$CMD" ]; then
+                CMD="$1"
+            else
+                POS_ARGS+=("$1")
+            fi
+            shift
+            ;;
+    esac
+done
+
+# Validate TRACK
+case "$TRACK" in
+    pinned|head) ;;
+    *) die "invalid channel '$TRACK' (expected 'pinned' or 'head')" ;;
+esac
+
+if [ "$SHOW_VERSION" -eq 1 ]; then
+    print_version
+    exit 0
+fi
+
+if [ "$SHOW_HELP" -eq 1 ]; then
+    if [ -n "$CMD" ]; then
+        usage_cmd "$CMD"
+    else
+        usage_main
+    fi
+    exit 0
+fi
+
+if [ -z "$CMD" ]; then
+    usage_main >&2
+    exit 1
+fi
+
+case "$CMD" in
+    install)     cmd_install ;;
+    update)      cmd_update ;;
+    uninstall)   cmd_uninstall ;;
+    status|list) cmd_status ;;
+    doctor)      cmd_doctor ;;
+    test)        cmd_test ;;
+    help)
+        if [ "${#POS_ARGS[@]}" -gt 0 ]; then
+            usage_cmd "${POS_ARGS[0]}"
+        else
+            usage_main
+        fi
+        ;;
+    *)
+        die "unknown command '$CMD' (try 'pdftools --help')"
+        ;;
+esac
