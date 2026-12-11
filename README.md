@@ -56,6 +56,7 @@ Once `pdftools` is on `PATH`, use it as the umbrella command for the suite:
 | `pdftools status [TOOL...]` | Show each tool's `VERSIONS` pin, checked-out ref, git state, and symlink status (alias: `list`) |
 | `pdftools doctor [TOOL...]` | Verify `git`, `PATH`, symlinks, Python `.venv`s, and per-tool external dependencies |
 | `pdftools test [TOOL...]` | Run test suites across `pdftools` and cloned tools |
+| `pdftools completion <zsh\|bash>` | Print shell tab-completion script (`eval "$(pdftools completion zsh)"`) |
 
 Common options:
 
