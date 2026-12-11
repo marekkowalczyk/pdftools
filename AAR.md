@@ -2,6 +2,28 @@
 
 Continuous improvement log. Each session ends with a brief review: what went well, what didn't, what to change. This is the POOGI (Process Of Ongoing Improvement) record for this project.
 
+## 2026-12-11 — Umbrella pdftools CLI, autoload completions, self-re-exec, full suite release (v1.1.0–v1.1.3)
+
+*(Note: this session crossed context compaction; earlier steps before v1.1.2 are reconstructed from git history and session summary.)*
+
+**What went well:**
+- TRIZ design passes before coding (brand-neutral `pdflogo` config, autoload zsh/bash completions without modifying `~/.zshrc`) converged on zero-config, idempotent layouts with no rework on the core design.
+- Shipping `pdftools doctor` and `pdftools test` gave single-command macOS verification (`36 ok, 0 warnings, 0 failures`; `11/11` tool suites passing).
+- Automated bats tests (`50/50`) and `shellcheck` (`make lint`) caught symlink-resolution and Bash 3.2 `set -u` edge cases before touching macOS.
+
+**What didn't go well:**
+- **User correction:** User had to specify asking questions **one by one in a picker** rather than batching multiple questions together.
+- First `pdftools update` from `v1.1.1` into `v1.1.2` did not run the new post-update completion hook because the running `v1.1.1` bash process stayed in memory after `git pull --ff-only`; required a follow-up `v1.1.3` release with `PDFTOOLS_REEXECED=1 exec`.
+- **Recurring (2nd occurrence; prior: 2026-11-24):** Bash 3.2 incompatibilities (`set -u` with empty `"${arr[@]}"` expansions, no `declare -A`/`mapfile`/`local -n`) required extra guard passes across new CLI code.
+- Cloud agent GitHub token lacked repo-admin scope to flip `marekkowalczyk/pdfclean` visibility to public; left `pdfclean` private for the user to run `gh repo edit` locally.
+
+**What we'll do differently:**
+- Self-updating bash scripts must `exec` the newly pulled script (guarded by an env flag) whenever `git pull` advances `HEAD` — **automated** in `pdftools` (`PDFTOOLS_REEXECED=1`) with bats regression test #18.
+- Guard all bash array expansions under `set -u` (`[ "${#arr[@]}" -gt 0 ]`) and avoid `declare -A`/`mapfile`/`local -n` across all suite scripts — **promoted** into `CONVENTIONS.md` (`macOS bash 3.2` rule).
+- Run `make lint && make test` and sync `RELEASE-QUEUE.md` whenever cutting a suite BOM release — **promoted** to `NEXT-SESSION.md` Process notes.
+
+---
+
 ## 2026-11-30 — SCRIPT_DIR vs /usr/local/bin symlink
 
 **What went well:**
