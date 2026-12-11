@@ -468,6 +468,73 @@ setup_isolated_suite() {
     [[ "$output" == *"1 failed"* ]]
 }
 
+# --- completion ---------------------------------------------------------------
+
+@test "completion zsh outputs valid zsh completion with commands and tools" {
+    run "$PDFTOOLS_BIN" completion zsh
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"#compdef pdftools"* ]]
+    [[ "$output" == *"_pdftools()"* ]]
+    [[ "$output" == *"compdef _pdftools pdftools"* ]]
+    [[ "$output" == *"pdfclean"* ]]
+    [[ "$output" == *"pdfopen"* ]]
+    [[ "$output" == *"completion:Print shell completion script"* ]]
+}
+
+@test "completion bash outputs valid bash syntax and completes commands and tools" {
+    run "$PDFTOOLS_BIN" completion bash
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"_pdftools_complete()"* ]]
+    [[ "$output" == *"complete -F _pdftools_complete pdftools"* ]]
+
+    # Syntax check generated bash completion script
+    run bash -c '"$1" completion bash | bash -n' _ "$PDFTOOLS_BIN"
+    [ "$status" -eq 0 ]
+
+    # Functional test of _pdftools_complete for subcommands, flags, shells, and tools
+    run bash -c '
+        eval "$("$1" completion bash)"
+        COMP_WORDS=(pdftools in)
+        COMP_CWORD=1
+        _pdftools_complete
+        echo "cmd:${COMPREPLY[*]}"
+
+        COMP_WORDS=(pdftools install pdfc)
+        COMP_CWORD=2
+        _pdftools_complete
+        echo "tool:${COMPREPLY[*]}"
+
+        COMP_WORDS=(pdftools install --hea)
+        COMP_CWORD=2
+        _pdftools_complete
+        echo "flag:${COMPREPLY[*]}"
+
+        COMP_WORDS=(pdftools completion z)
+        COMP_CWORD=2
+        _pdftools_complete
+        echo "shell:${COMPREPLY[*]}"
+    ' _ "$PDFTOOLS_BIN"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"cmd:install"* ]]
+    [[ "$output" == *"tool:pdfclean"* ]]
+    [[ "$output" == *"flag:--head"* ]]
+    [[ "$output" == *"shell:zsh"* ]]
+}
+
+@test "completion rejects missing or unsupported shell names" {
+    run "$PDFTOOLS_BIN" completion
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"pdftools: completion requires a shell name"* ]]
+
+    run "$PDFTOOLS_BIN" completion fish
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"pdftools: unsupported shell 'fish'"* ]]
+
+    run "$PDFTOOLS_BIN" help completion
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Usage: pdftools completion <zsh|bash>"* ]]
+}
+
 # --- symlink invocation -------------------------------------------------------
 
 @test "invoking pdftools through BINDIR symlink resolves suite repo correctly" {
