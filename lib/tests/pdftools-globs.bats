@@ -56,8 +56,10 @@ make_pdf() {
         TOOL_NAME=testtool
         files=("*.pdf")
         pdftools_expand_args files
+        rc=$?
         echo "STATUS=$PDFTOOLS_EXPAND_STATUS"
         echo "COUNT=${#files[@]}"
+        exit "$rc"
     ' _ "$HELPER"
     [[ "$status" -eq 1 ]]
     [[ "$output" == *"matched no files"* ]]
@@ -111,4 +113,63 @@ make_pdf() {
     ' _ "$HELPER" "$BATS_TEST_TMPDIR"
     [[ "$status" -eq 1 ]]
     [[ "$output" == *"matched no files"* ]]
+}
+
+@test "expands quoted glob containing spaces without word splitting" {
+    make_pdf "unrelated.pdf"
+    make_pdf "my docs/file 1.pdf"
+    make_pdf "my docs/file 2.pdf"
+    files=('my docs/*.pdf')
+    pdftools_expand_args files
+    [[ "$PDFTOOLS_EXPAND_STATUS" -eq 0 ]]
+    [[ "${#files[@]}" -eq 2 ]]
+    [[ "${files[0]}" == "my docs/file 1.pdf" ]]
+    [[ "${files[1]}" == "my docs/file 2.pdf" ]]
+}
+
+@test "expands glob with space before wildcard without matching cwd" {
+    make_pdf "unrelated.pdf"
+    make_pdf "report 1.pdf"
+    make_pdf "report 2.pdf"
+    files=('report *.pdf')
+    pdftools_expand_args files
+    [[ "$PDFTOOLS_EXPAND_STATUS" -eq 0 ]]
+    [[ "${#files[@]}" -eq 2 ]]
+    [[ "${files[0]}" == "report 1.pdf" ]]
+    [[ "${files[1]}" == "report 2.pdf" ]]
+}
+
+@test "expands multi-level a/b/**/*.pdf recursively" {
+    make_pdf "a/b/top.pdf"
+    make_pdf "a/b/c/deep.pdf"
+    make_pdf "a/other.pdf"
+    files=('a/b/**/*.pdf')
+    pdftools_expand_args files
+    [[ "$PDFTOOLS_EXPAND_STATUS" -eq 0 ]]
+    [[ "${#files[@]}" -eq 2 ]]
+    [[ "${files[0]}" == "a/b/c/deep.pdf" ]]
+    [[ "${files[1]}" == "a/b/top.pdf" ]]
+}
+
+@test "expands a/b/**/sub/*.pdf with nested suffix path" {
+    make_pdf "a/b/sub/one.pdf"
+    make_pdf "a/b/c/sub/two.pdf"
+    make_pdf "a/b/other/three.pdf"
+    files=('a/b/**/sub/*.pdf')
+    pdftools_expand_args files
+    [[ "$PDFTOOLS_EXPAND_STATUS" -eq 0 ]]
+    [[ "${#files[@]}" -eq 2 ]]
+    [[ "${files[0]}" == "a/b/c/sub/two.pdf" ]]
+    [[ "${files[1]}" == "a/b/sub/one.pdf" ]]
+}
+
+@test "accepts literal filenames containing glob metacharacters" {
+    make_pdf "report [final].pdf"
+    make_pdf "why?.pdf"
+    files=('report [final].pdf' 'why?.pdf')
+    pdftools_expand_args files
+    [[ "$PDFTOOLS_EXPAND_STATUS" -eq 0 ]]
+    [[ "${#files[@]}" -eq 2 ]]
+    [[ "${files[0]}" == "report [final].pdf" ]]
+    [[ "${files[1]}" == "why?.pdf" ]]
 }
