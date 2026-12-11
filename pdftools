@@ -7,6 +7,11 @@ set -euo pipefail
 VERSION="1.1.2"
 TOOL_NAME="pdftools"
 
+ORIG_ARGS=()
+if [ "$#" -gt 0 ]; then
+    ORIG_ARGS=("$@")
+fi
+
 resolve_script_path() {
     local src="$1"
     if command -v realpath >/dev/null 2>&1; then
@@ -745,6 +750,11 @@ cmd_install() {
 # --- subcommand: update -------------------------------------------------------
 
 update_self() {
+    if [ "${PDFTOOLS_REEXECED:-0}" -eq 1 ]; then
+        link_tool "pdftools" "$SUITE_DIR/pdftools" || return 1
+        install_completions 0
+        return 0
+    fi
     if [ ! -d "$SUITE_DIR/.git" ]; then
         vlog "pdftools: $SUITE_DIR is not a git repo — skipping self-update"
         return 0
@@ -776,6 +786,14 @@ update_self() {
     after="$(git -C "$SUITE_DIR" rev-parse HEAD 2>/dev/null || true)"
     if [ "$before" != "$after" ]; then
         say "pdftools: updated ($cur_branch ${before:0:7}..${after:0:7})"
+        if [ -f "$SUITE_DIR/pdftools" ]; then
+            chmod +x "$SUITE_DIR/pdftools" 2>/dev/null || true
+            if [ "${#ORIG_ARGS[@]}" -gt 0 ]; then
+                PDFTOOLS_REEXECED=1 exec "$SUITE_DIR/pdftools" "${ORIG_ARGS[@]}"
+            else
+                PDFTOOLS_REEXECED=1 exec "$SUITE_DIR/pdftools"
+            fi
+        fi
     else
         vlog "pdftools: up to date ($cur_branch)"
     fi
