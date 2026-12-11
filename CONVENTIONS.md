@@ -23,7 +23,7 @@ Every tool must support:
 | Flag | Alias | Behavior |
 |------|-------|----------|
 | `--help` | `-h` | Print usage and exit 0 |
-| `--version` | | Print `toolname VERSION` and key dependency version, then exit 0 |
+| `--version` | `-V` | Print `toolname VERSION` and key dependency version, then exit 0 |
 | `--verbose` | `-v` | Report each file as it's acted on (default: silent on success) |
 | `--quiet` | `-q` | Suppress all non-error output; overrides `--verbose` |
 | `--` | | End of options; remaining args are filenames |
