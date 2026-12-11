@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+if command -v shellcheck >/dev/null 2>&1; then
+    shellcheck "$REPO_ROOT/pdftools" "$REPO_ROOT/install.sh" "$REPO_ROOT/hooks/pre-commit" "$REPO_ROOT/hooks/install.sh"
+    shellcheck -s bash "$REPO_ROOT/lib/pdftools-globs.sh"
+fi
+bats "$REPO_ROOT/tests/pdftools.bats" "$REPO_ROOT/lib/tests/pdftools-globs.bats"
