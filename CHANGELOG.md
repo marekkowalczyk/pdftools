@@ -2,6 +2,13 @@
 
 All notable changes to the **pdftools** suite (installer + bill of materials) are recorded here. Individual tools keep their own changelogs and semver tags.
 
+## [1.1.2] — 2026-12-11
+
+### Added
+
+- Auto-install and refresh autoload shell completions during `pdftools install` / `update` (`$(brew --prefix)/share/zsh/site-functions/_pdftools` for zsh, XDG `bash-completion/completions/pdftools` for bash) without modifying `~/.zshrc` or `~/.bashrc`
+- Standalone `pdftools completion install|uninstall`, `--no-completions` opt-out, automatic cleanup on `pdftools uninstall`, and `pdftools doctor` completion status check
+
 ## [1.1.1] — 2026-12-11
 
 ### Changed
