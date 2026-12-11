@@ -442,6 +442,32 @@ setup_isolated_suite() {
     [[ "$output" == *"cpdf not found"* ]]
 }
 
+@test "doctor checks pdflogo default logo configuration" {
+    make_tool_remote pdflogo v1.2.0
+    setup_isolated_suite 'pdflogo=v1.2.0'
+
+    run "$SUITE_CLONE/pdftools" install pdflogo
+    [ "$status" -eq 0 ]
+
+    printf '#!/usr/bin/env bash\necho "cpdf 2.9"\n' > "$BINDIR/cpdf"
+    chmod +x "$BINDIR/cpdf"
+
+    local xdg="$WORK/xdg-doc"
+    mkdir -p "$xdg"
+    unset PDFLOGO_LOGO || true
+
+    XDG_CONFIG_HOME="$xdg" PATH="$BINDIR:$PATH" run "$SUITE_CLONE/pdftools" doctor pdflogo
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"[warn] pdflogo: no default logo configured"* ]]
+
+    mkdir -p "$xdg/pdflogo"
+    printf '%%PDF-1.4\n' > "$xdg/pdflogo/default.pdf"
+
+    XDG_CONFIG_HOME="$xdg" PATH="$BINDIR:$PATH" run "$SUITE_CLONE/pdftools" doctor pdflogo
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"[ok]   pdflogo: default logo configured"* ]]
+}
+
 # --- test subcommand ----------------------------------------------------------
 
 @test "test runs tool test suites and reports pass/fail/skip accurately" {
