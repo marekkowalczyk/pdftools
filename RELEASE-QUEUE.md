@@ -13,7 +13,7 @@ Design notes are held privately until custom domain(s) are registered (avoids le
 | — | pdfopen | done | public + v1.0.0 (pinned in suite v1.1.0) |
 | 1 | pdfstamp | done | v1.2.1 tagged & released (pinned in suite v1.1.0) |
 | 2 | pdfrem | done | v1.0.1 tagged & released (pinned in suite v1.1.0) |
-| 3 | pdflogo | done | v1.1.1 tagged & released (pinned in suite v1.1.0) |
+| 3 | pdflogo | done | v1.2.0 tagged & released (pinned in suite v1.1.1) |
 | 4 | pdfbates | done | public + v1.0.0 (pinned in suite v1.1.0) |
 | 5 | pdfsecret | done | public + v1.0.0 (pinned in suite v1.1.0) |
 | 6 | pdfclean | done | v2.0.0 tagged & released (pinned in suite v1.1.0) |

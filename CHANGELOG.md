@@ -2,6 +2,13 @@
 
 All notable changes to the **pdftools** suite (installer + bill of materials) are recorded here. Individual tools keep their own changelogs and semver tags.
 
+## [1.1.1] — 2026-12-11
+
+### Changed
+
+- Pin `pdflogo` to `v1.2.0` (brand-neutral layered XDG/local/named logo config + `--init`)
+- `pdftools doctor` checks whether `pdflogo` has a default logo configured
+
 ## [1.1.0] — 2026-12-11
 
 ### Added
