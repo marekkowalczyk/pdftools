@@ -2,6 +2,21 @@
 
 Continuous improvement log. Each session ends with a brief review: what went well, what didn't, what to change. This is the POOGI (Process Of Ongoing Improvement) record for this project.
 
+## 2026-12-13 — Pin `pdfocr` v1.6.0 & optional `pdfocr` doctor checks (v1.1.4)
+
+**What went well:**
+- Single focused PR (#14) bumped `VERSIONS` (`pdfocr=v1.6.0`), `VERSION` (`1.1.4`), `README.md`, `docs/index.html`, `RELEASE-QUEUE.md`, and `CHANGELOG.md`, and added optional `pymupdf` (`-b digital` / `-p digital`) + `imgcrush` (`--crush`) checks to `pdftools doctor`.
+- Added isolated-`PATH` bats coverage (#29) verifying `.venv` + optional `pdfocr` dependencies; full suite passed (`51/51` bats tests, 0 `shellcheck` warnings) plus live `./pdftools doctor pdfocr` smoke check.
+- Tagged and published both GitHub Releases (`pdfocr v1.6.0` and `pdftools v1.1.4`) in the same sitting.
+
+**What didn't go well:**
+- The `pdfocr` feature PRs (#5 and #6) wrapped without proactively kicking off the `pdftools` BOM + `doctor` update until the user asked.
+
+**What we'll do differently:**
+- Keep the BOM release note active across sibling tool repos too: after merging a release-worthy tool PR, immediately offer/run the tool tag + `pdftools` BOM/`doctor` bump in the same sitting.
+
+---
+
 ## 2026-12-11 — Umbrella pdftools CLI, autoload completions, self-re-exec, full suite release (v1.1.0–v1.1.3)
 
 *(Note: this session crossed context compaction; earlier steps before v1.1.2 are reconstructed from git history and session summary.)*

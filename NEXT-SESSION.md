@@ -2,6 +2,7 @@
 
 ## Completed last session
 
+- [x] ~~Pinned `pdfocr` to `v1.6.0` (multi-backend OCR, `--describe`, `-p`/`--preset`, sidecar `--images`), added optional `pymupdf` + `imgcrush` checks to `pdftools doctor` with bats test #29, updated `README.md` + `docs/index.html`, and published GitHub Releases `pdfocr v1.6.0` and `pdftools v1.1.4`~~
 - [x] ~~Built umbrella `pdftools` CLI (`install`, `update`, `uninstall`, `status`/`list`, `doctor`, `test`, `completion zsh|bash`) and updated GitHub Pages site (`docs/index.html`)~~
 - [x] ~~Fixed `lib/pdftools-globs.sh` (quoted globs with spaces, multi-level `**`, literal glob characters) and synced across all bash tools~~
 - [x] ~~Released all 10 suite tools and pinned them in `VERSIONS` (`v1.1.0`), added `pdflogo v1.2.0` default-logo doctor check (`v1.1.1`), added autoload zsh/bash completions (`v1.1.2`), and added `pdftools update` self-re-exec (`v1.1.3`)~~
@@ -26,10 +27,10 @@
 
 ## Current state
 
-- Suite release: `v1.1.3` (all 10 suite tools pinned in `VERSIONS`; staggered `RELEASE-QUEUE.md` complete).
-- `make test`: 50/50 bats tests pass (`tests/pdftools.bats` + `lib/tests/pdftools-globs.bats`).
+- Suite release: `v1.1.4` (all 10 suite tools pinned in `VERSIONS`, including `pdfocr=v1.6.0`; staggered `RELEASE-QUEUE.md` complete).
+- `make test`: 51/51 bats tests pass (`tests/pdftools.bats` + `lib/tests/pdftools-globs.bats`).
 - `make lint`: 0 shellcheck warnings.
-- macOS verification (`pdftools doctor`): 36 ok, 0 warnings, 0 failures (autoload zsh + bash completions active, `pdflogo` default logo configured).
+- macOS verification (`pdftools doctor`): 36 ok, 0 warnings, 0 failures on `v1.1.3` (run `pdftools update && pdftools doctor` on macOS to pull `v1.1.4` / `pdfocr v1.6.0`).
 
 ## Process notes
 
