@@ -4,7 +4,7 @@
 
 set -euo pipefail
 
-VERSION="1.1.3"
+VERSION="1.1.4"
 TOOL_NAME="pdftools"
 
 ORIG_ARGS=()
@@ -1286,7 +1286,15 @@ doctor_check_tool() {
             else
                 doc_fail "pdfocr: .venv missing requests/python-dotenv (run 'pdftools install pdfocr')"
             fi
-            check_cmd_dep "pdfocr" "pdftotext" "optional" "optional for -f/--fast; brew install poppler"
+            if [ -n "$py" ]; then
+                if "$py" -c "import pymupdf" >/dev/null 2>&1; then
+                    doc_ok "pdfocr: pymupdf ready (-b digital / -p digital)"
+                else
+                    doc_warn "pdfocr: optional pymupdf not installed (for -b digital / -p digital; $dir/.venv/bin/pip install pymupdf)"
+                fi
+            fi
+            check_cmd_dep "pdfocr" "pdftotext" "optional" "optional for -f/--fast and -p text; brew install poppler"
+            check_cmd_dep "pdfocr" "imgcrush" "optional" "optional for --crush; go install github.com/marekkowalczyk/imgcrush@latest"
             ;;
         mdtopdf)
             check_cmd_dep "mdtopdf" "pandoc" "required" "brew install pandoc"

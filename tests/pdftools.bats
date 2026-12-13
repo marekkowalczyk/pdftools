@@ -500,6 +500,59 @@ open("'"$bump"'/pdftools", "w").write(p.replace(old, new, 1))
     [[ "$output" == *"[ok]   pdflogo: default logo configured"* ]]
 }
 
+@test "doctor checks pdfocr venv and optional pymupdf, pdftotext, and imgcrush" {
+    make_tool_remote pdfocr v1.6.0
+    setup_isolated_suite 'pdfocr=v1.6.0'
+
+    run "$SUITE_CLONE/pdftools" install pdfocr
+    [ "$status" -eq 0 ]
+
+    local clean_path="$WORK/clean-path-ocr"
+    mkdir -p "$clean_path"
+    for cmd in git bash env dirname readlink realpath; do
+        if command -v "$cmd" >/dev/null 2>&1; then
+            ln -sf "$(command -v "$cmd")" "$clean_path/$cmd"
+        fi
+    done
+
+    # Stub .venv python3: requests + dotenv present, pymupdf absent
+    mkdir -p "$REPOS/pdfocr/.venv/bin"
+    cat > "$REPOS/pdfocr/.venv/bin/python3" <<'EOF'
+#!/usr/bin/env bash
+case "$*" in
+    *"import requests, dotenv"*) exit 0 ;;
+    *) exit 1 ;;
+esac
+EOF
+    chmod +x "$REPOS/pdfocr/.venv/bin/python3"
+
+    PATH="$clean_path:$BINDIR" run "$SUITE_CLONE/pdftools" doctor pdfocr
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"[ok]   pdfocr: .venv ready (requests + python-dotenv)"* ]]
+    [[ "$output" == *"[warn] pdfocr: optional pymupdf not installed"* ]]
+    [[ "$output" == *"[warn] pdfocr: pdftotext not found"* ]]
+    [[ "$output" == *"[warn] pdfocr: imgcrush not found"* ]]
+    [[ "$output" == *"0 failures"* ]]
+
+    # Now make pymupdf, pdftotext, and imgcrush available
+    cat > "$REPOS/pdfocr/.venv/bin/python3" <<'EOF'
+#!/usr/bin/env bash
+exit 0
+EOF
+    chmod +x "$REPOS/pdfocr/.venv/bin/python3"
+    printf '#!/usr/bin/env bash\nexit 0\n' > "$BINDIR/pdftotext"
+    printf '#!/usr/bin/env bash\nexit 0\n' > "$BINDIR/imgcrush"
+    chmod +x "$BINDIR/pdftotext" "$BINDIR/imgcrush"
+
+    PATH="$clean_path:$BINDIR" run "$SUITE_CLONE/pdftools" doctor pdfocr
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"[ok]   pdfocr: .venv ready (requests + python-dotenv)"* ]]
+    [[ "$output" == *"[ok]   pdfocr: pymupdf ready (-b digital / -p digital)"* ]]
+    [[ "$output" == *"[ok]   pdfocr: pdftotext"* ]]
+    [[ "$output" == *"[ok]   pdfocr: imgcrush"* ]]
+    [[ "$output" == *"0 failures"* ]]
+}
+
 # --- test subcommand ----------------------------------------------------------
 
 @test "test runs tool test suites and reports pass/fail/skip accurately" {
