@@ -2,6 +2,14 @@
 
 All notable changes to the **pdftools** suite (installer + bill of materials) are recorded here. Individual tools keep their own changelogs and semver tags.
 
+## [1.1.4] — 2026-12-13
+
+### Changed
+
+- Pin `pdfocr` to `v1.6.0` (multi-backend `--backend mistral|chandra|digital`, `--model`, `--describe`, `-p`/`--preset` use-case presets, sidecar `--images` + `manifest.json`)
+- `pdftools doctor` checks optional `pymupdf` (`-b digital` / `-p digital`) and `imgcrush` (`--crush`) dependencies for `pdfocr`
+- Update `pdfocr` description and dependency list in `README.md` and `docs/index.html`
+
 ## [1.1.3] — 2026-12-11
 
 ### Changed

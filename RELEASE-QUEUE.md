@@ -9,7 +9,7 @@ Design notes are held privately until custom domain(s) are registered (avoids le
 | # | Tool | Status | Notes |
 |---|------|--------|-------|
 | — | pdfa4 | done | public + v1.1.1 (pinned in suite v1.1.0) |
-| — | pdfocr | done | public + v1.3.1 (pinned in suite v1.1.0) |
+| — | pdfocr | done | public + v1.6.0 (pinned in suite v1.1.4) |
 | — | pdfopen | done | public + v1.0.0 (pinned in suite v1.1.0) |
 | 1 | pdfstamp | done | v1.2.1 tagged & released (pinned in suite v1.1.0) |
 | 2 | pdfrem | done | v1.0.1 tagged & released (pinned in suite v1.1.0) |

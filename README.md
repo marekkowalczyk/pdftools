@@ -2,7 +2,7 @@
 
 A **versioned suite** of Unix CLI tools for PDF document production. Each tool lives in its own repository and ships its own releases. This repository is the **bundle**: installer, conventions, and a bill of materials (BOM) that pins which tool versions belong together.
 
-**Current suite release:** [v1.1.3](https://github.com/marekkowalczyk/pdftools/releases/tag/v1.1.3)  
+**Current suite release:** [v1.1.4](https://github.com/marekkowalczyk/pdftools/releases/tag/v1.1.4)  
 **Site:** [marekkowalczyk.github.io/pdftools](https://marekkowalczyk.github.io/pdftools/)
 
 ## Tools
@@ -11,7 +11,7 @@ A **versioned suite** of Unix CLI tools for PDF document production. Each tool l
 |------|--------------|-----------|
 | [pdfclean](https://github.com/marekkowalczyk/pdfclean) | Surgical image and structural PDF compression | v2.0.0 |
 | [mdtopdf](https://github.com/marekkowalczyk/mdtopdf) | Convert Markdown to PDF via Pandoc | v1.0.1 |
-| [pdfocr](https://github.com/marekkowalczyk/pdfocr) | OCR a PDF and embed the text layer | v1.3.1 |
+| [pdfocr](https://github.com/marekkowalczyk/pdfocr) | Extract PDFs to Markdown + figures (Mistral OCR, Chandra, PyMuPDF, pdftotext) | v1.6.0 |
 | [pdflogo](https://github.com/marekkowalczyk/pdflogo) | Stamp a logo onto a PDF | v1.2.0 |
 | [pdfstamp](https://github.com/marekkowalczyk/pdfstamp) | Add filename watermark to a PDF | v1.2.1 |
 | [pdfrem](https://github.com/marekkowalczyk/pdfrem) | Remove stamped-on text (e.g. from pdfstamp) from a PDF | v1.0.1 |
@@ -20,7 +20,7 @@ A **versioned suite** of Unix CLI tools for PDF document production. Each tool l
 | [pdfa4](https://github.com/marekkowalczyk/pdfa4) | Normalize pages to A4 (fit, white pad) | v1.1.1 |
 | [pdfopen](https://github.com/marekkowalczyk/pdfopen) | Open PDFs in PDF Expert | v1.0.0 |
 
-Pins live in [`VERSIONS`](VERSIONS). All 10 suite tools are pinned in `v1.1.3`.
+Pins live in [`VERSIONS`](VERSIONS). All 10 suite tools are pinned in `v1.1.4`.
 
 ## How the suite is versioned
 
@@ -75,6 +75,7 @@ All tools follow shared [CLI and Unix citizenship conventions](CONVENTIONS.md) �
 
 - `cpdf` — pdflogo, pdfstamp, pdfrem, pdfbates, pdfsecret, pdfa4 (optional for pdfclean)
 - `pikepdf` + `Pillow` (`.venv`), optional `jpegtran` — pdfclean
+- `requests` + `python-dotenv` (`.venv`), optional `pymupdf`, `pdftotext`, `imgcrush` — pdfocr
 - `pandoc`, `exiftool`, `yq` — mdtopdf
 - macOS `open` / PDF Expert — pdfopen
 - See each tool's repo for its full dependency list
