@@ -843,11 +843,11 @@ update_one_tool() {
             fi
             return 0
         fi
-        if ! git -C "$target" fetch --tags --quiet origin 2>/dev/null; then
-            warn "$tool: git fetch failed"
-            return 1
-        fi
         if [ "$cur_ref" != "$pin" ]; then
+            if ! git -C "$target" fetch --tags --quiet origin 2>/dev/null; then
+                warn "$tool: git fetch failed"
+                return 1
+            fi
             if repo_is_dirty "$target"; then
                 warn "$tool: working tree has local changes — skipping checkout of '$pin'"
                 return 1
@@ -1239,6 +1239,22 @@ doctor_check_tool() {
     fi
 
     case "$tool" in
+        pdfa4|pdfbates|pdfclean|pdflogo|pdfopen|pdfrem|pdfsecret|pdfstamp)
+            local canon_globs="$SUITE_DIR/lib/pdftools-globs.sh"
+            local tool_globs="$dir/lib/pdftools-globs.sh"
+            if [ -f "$canon_globs" ]; then
+                if [ ! -f "$tool_globs" ]; then
+                    doc_warn "$tool: vendored lib/pdftools-globs.sh missing"
+                elif [ "$(file_sha "$tool_globs")" = "$(file_sha "$canon_globs")" ]; then
+                    doc_ok "$tool: lib/pdftools-globs.sh in sync"
+                else
+                    doc_warn "$tool: lib/pdftools-globs.sh drifted from pdftools canonical copy"
+                fi
+            fi
+            ;;
+    esac
+
+    case "$tool" in
         pdfa4|pdfstamp|pdfrem|pdfbates|pdfsecret)
             check_cmd_dep "$tool" "cpdf" "required" "brew install cpdf"
             ;;
@@ -1256,8 +1272,13 @@ doctor_check_tool() {
             fi
             ;;
         pdfclean)
-            local has_venv=0 has_cpdf=0
-            if [ -x "$dir/.venv/bin/python" ] && "$dir/.venv/bin/python" -c "import pikepdf, PIL" >/dev/null 2>&1; then
+            local has_venv=0 has_cpdf=0 clean_py=""
+            if [ -x "$dir/.venv/bin/python" ]; then
+                clean_py="$dir/.venv/bin/python"
+            elif [ -x "$dir/.venv/bin/python3" ]; then
+                clean_py="$dir/.venv/bin/python3"
+            fi
+            if [ -n "$clean_py" ] && "$clean_py" -c "import pikepdf, PIL" >/dev/null 2>&1; then
                 has_venv=1
                 doc_ok "pdfclean: .venv ready (pikepdf + Pillow)"
             else
@@ -1300,6 +1321,10 @@ doctor_check_tool() {
             check_cmd_dep "mdtopdf" "pandoc" "required" "brew install pandoc"
             check_cmd_dep "mdtopdf" "yq" "required" "brew install yq"
             check_cmd_dep "mdtopdf" "exiftool" "required" "brew install exiftool"
+            check_cmd_dep "mdtopdf" "rg" "required" "brew install ripgrep"
+            check_cmd_dep "mdtopdf" "pandoc-numbering" "optional" "optional pandoc filter"
+            check_cmd_dep "mdtopdf" "pandoc-include" "optional" "optional pandoc filter"
+            check_cmd_dep "mdtopdf" "tag" "optional" "optional macOS Finder tags; brew install tag"
             if [ -e "$HOME/.pandoc/templates/pdf.latex" ]; then
                 doc_ok "mdtopdf: pandoc template ~/.pandoc/templates/pdf.latex"
             else
@@ -1591,6 +1616,7 @@ _pdftools() {
         '--all[Include all suite tools]' \\
         '--no-deps[Skip per-tool dependency setup]' \\
         '--no-self[Skip pulling pdftools itself on update]' \\
+        '--no-completions[Skip installing/updating autoload shell completions]' \\
         '-n[Preview actions without making changes]' \\
         '--dry-run[Preview actions without making changes]' \\
         '-V[Print version and exit]' \\
@@ -1612,6 +1638,7 @@ _pdftools() {
                         '-a[Iterate all suite tools]' \\
                         '--all[Iterate all suite tools]' \\
                         '--no-deps[Skip dependency setup]' \\
+                        '--no-completions[Skip installing/updating autoload shell completions]' \\
                         '-n[Dry run]' \\
                         '--dry-run[Dry run]' \\
                         "\${common_opts[@]}" \\
@@ -1625,6 +1652,7 @@ _pdftools() {
                         '--all[Include uncloned tools]' \\
                         '--no-self[Do not pull pdftools itself]' \\
                         '--no-deps[Skip refreshing venvs]' \\
+                        '--no-completions[Skip installing/updating autoload shell completions]' \\
                         '-n[Dry run]' \\
                         '--dry-run[Dry run]' \\
                         "\${common_opts[@]}" \\

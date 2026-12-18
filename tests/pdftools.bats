@@ -553,6 +553,95 @@ EOF
     [[ "$output" == *"0 failures"* ]]
 }
 
+@test "doctor detects vendored lib/pdftools-globs.sh sync and drift" {
+    make_tool_remote pdfa4 v1.1.1
+    setup_isolated_suite 'pdfa4=v1.1.1'
+
+    # Place canonical lib/pdftools-globs.sh in the isolated suite repo
+    mkdir -p "$SUITE_CLONE/lib"
+    cp "$BATS_TEST_DIRNAME/../lib/pdftools-globs.sh" "$SUITE_CLONE/lib/pdftools-globs.sh"
+
+    run "$SUITE_CLONE/pdftools" install pdfa4
+    [ "$status" -eq 0 ]
+
+    printf '#!/usr/bin/env bash\necho "cpdf 2.9"\n' > "$BINDIR/cpdf"
+    chmod +x "$BINDIR/cpdf"
+
+    # Missing vendored helper -> warn
+    PATH="$BINDIR:$PATH" run "$SUITE_CLONE/pdftools" doctor pdfa4
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"[warn] pdfa4: vendored lib/pdftools-globs.sh missing"* ]]
+
+    # Identical copy -> ok
+    mkdir -p "$REPOS/pdfa4/lib"
+    cp "$SUITE_CLONE/lib/pdftools-globs.sh" "$REPOS/pdfa4/lib/pdftools-globs.sh"
+    PATH="$BINDIR:$PATH" run "$SUITE_CLONE/pdftools" doctor pdfa4
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"[ok]   pdfa4: lib/pdftools-globs.sh in sync"* ]]
+
+    # Drifted copy -> warn
+    echo "# drift" >> "$REPOS/pdfa4/lib/pdftools-globs.sh"
+    PATH="$BINDIR:$PATH" run "$SUITE_CLONE/pdftools" doctor pdfa4
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"[warn] pdfa4: lib/pdftools-globs.sh drifted"* ]]
+}
+
+@test "doctor checks mdtopdf rg requirement and optional filters" {
+    make_tool_remote mdtopdf v1.0.0
+    setup_isolated_suite 'mdtopdf=v1.0.0'
+
+    run "$SUITE_CLONE/pdftools" install mdtopdf
+    [ "$status" -eq 0 ]
+
+    local clean_path="$WORK/clean-path-md"
+    mkdir -p "$clean_path"
+    for cmd in git bash env dirname readlink realpath; do
+        if command -v "$cmd" >/dev/null 2>&1; then
+            ln -sf "$(command -v "$cmd")" "$clean_path/$cmd"
+        fi
+    done
+    for cmd in pandoc yq exiftool; do
+        printf '#!/usr/bin/env bash\nexit 0\n' > "$BINDIR/$cmd"
+        chmod +x "$BINDIR/$cmd"
+    done
+
+    PATH="$clean_path:$BINDIR" run "$SUITE_CLONE/pdftools" doctor mdtopdf
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"[FAIL] mdtopdf: rg not found"* ]]
+    [[ "$output" == *"[warn] mdtopdf: pandoc-numbering not found"* ]]
+    [[ "$output" == *"[warn] mdtopdf: pandoc-include not found"* ]]
+    [[ "$output" == *"[warn] mdtopdf: tag not found"* ]]
+
+    printf '#!/usr/bin/env bash\nexit 0\n' > "$BINDIR/rg"
+    chmod +x "$BINDIR/rg"
+    PATH="$clean_path:$BINDIR" run "$SUITE_CLONE/pdftools" doctor mdtopdf
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"[ok]   mdtopdf: rg"* ]]
+    [[ "$output" == *"0 failures"* ]]
+}
+
+@test "doctor accepts pdfclean .venv/bin/python3 fallback" {
+    make_tool_remote pdfclean v2.0.0
+    setup_isolated_suite 'pdfclean=v2.0.0'
+
+    run "$SUITE_CLONE/pdftools" install pdfclean
+    [ "$status" -eq 0 ]
+
+    mkdir -p "$REPOS/pdfclean/.venv/bin"
+    cat > "$REPOS/pdfclean/.venv/bin/python3" <<'EOF'
+#!/usr/bin/env bash
+case "$*" in
+    *"import pikepdf, PIL"*) exit 0 ;;
+    *) exit 1 ;;
+esac
+EOF
+    chmod +x "$REPOS/pdfclean/.venv/bin/python3"
+
+    PATH="$BINDIR:$PATH" run "$SUITE_CLONE/pdftools" doctor pdfclean
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"[ok]   pdfclean: .venv ready (pikepdf + Pillow)"* ]]
+}
+
 # --- test subcommand ----------------------------------------------------------
 
 @test "test runs tool test suites and reports pass/fail/skip accurately" {
@@ -589,6 +678,7 @@ EOF
     [[ "$output" == *"compdef _pdftools pdftools"* ]]
     [[ "$output" == *"pdfclean"* ]]
     [[ "$output" == *"pdfopen"* ]]
+    [[ "$output" == *"--no-completions"* ]]
     [[ "$output" == *"completion:Print shell completion script"* ]]
 }
 
