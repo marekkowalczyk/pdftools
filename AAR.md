@@ -2,6 +2,25 @@
 
 Continuous improvement log. Each session ends with a brief review: what went well, what didn't, what to change. This is the POOGI (Process Of Ongoing Improvement) record for this project.
 
+## 2026-12-18 — Suite review Phase 1+2: correctness, helpers, session close
+
+**What went well:**
+- `REVIEW-PLAN.md` kept a 10-repo pass coherent across an interrupted agent: Phase 1 correctness, then Phase 2 helper/perf, with an explicit "do not start Phase 3 until this is committed" gate.
+- Re-running every suite (`make lint && make test` on `pdftools` 56/56, plus sibling bats/pytest) before commit caught that the working tree was already green; the remaining work was verification plus the unfinished Phase 2 items.
+- Local `cpdf` 2.9.1 experiment showed `/CPDFSTAMP` is real and that `-remove-text` can grow a squeezed file — the old size heuristic was a false "no stamp" and is now covered by bats.
+
+**What didn't go well:**
+- The first agent stopped after Phase 1 with uncommitted work in seven repos; Phase 2 then landed uncommitted in ten. Nothing was reviewable until this close.
+- Sandbox `make test` failed on git writes under bats tmpdirs (`Operation not permitted`); the suite needs an unsandboxed run. Easy to misread as a product failure.
+- Tagging was requested as "if it's a good idea" while tool `VERSION` strings and `pdftools` `VERSIONS` still pin the previous releases — tagging now would publish unbumped SHAs.
+
+**What we'll do differently:**
+- After a multi-repo review phase, commit (and rename the branch if the name no longer matches) before starting the next phase.
+- Run suite bats/`make test` outside the sandbox; treat git `Operation not permitted` in bats tmp as an environment issue, not a red suite.
+- Tag only after merge-ready commits, patch `VERSION` bumps, and a `pdftools` BOM (`VERSIONS` + `VERSION` + `CHANGELOG.md` + `README.md` + `docs/index.html` + GitHub Release) in the same sitting — **recurring** with 2026-12-13 (BOM bump left until asked).
+
+---
+
 ## 2026-12-13 — Pin `pdfocr` v1.6.0 & optional `pdfocr` doctor checks (v1.1.4)
 
 **What went well:**

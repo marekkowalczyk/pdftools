@@ -173,3 +173,33 @@ make_pdf() {
     [[ "${files[0]}" == "report [final].pdf" ]]
     [[ "${files[1]}" == "why?.pdf" ]]
 }
+
+@test "deduplicates ./a.pdf and a.pdf" {
+    make_pdf a.pdf
+    files=(a.pdf ./a.pdf)
+    run bash -c '
+        source "$1"
+        TOOL_NAME=testtool
+        files=(a.pdf ./a.pdf)
+        pdftools_expand_args files
+        rc=$?
+        echo "COUNT=${#files[@]}"
+        exit "$rc"
+    ' _ "$HELPER"
+    [[ "$status" -eq 1 ]]
+    [[ "$output" == *"more than once"* ]]
+    [[ "$output" == *"COUNT=1"* ]]
+}
+
+@test "handles 120 unique PDFs cleanly and preserves order" {
+    local i
+    for i in $(seq -w 1 120); do
+        make_pdf "doc-${i}.pdf"
+    done
+    files=('doc-*.pdf')
+    pdftools_expand_args files
+    [[ "$PDFTOOLS_EXPAND_STATUS" -eq 0 ]]
+    [[ "${#files[@]}" -eq 120 ]]
+    [[ "${files[0]}" == "doc-001.pdf" ]]
+    [[ "${files[119]}" == "doc-120.pdf" ]]
+}
