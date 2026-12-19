@@ -1,7 +1,7 @@
 # pdftools Suite Review & Improvement Plan
 
 Created: 2026-12-18
-Status: Phase 1 and Phase 2 complete on `fix/phase1-2-correctness-perf`; Phase 3 not started. Untagged until tool versions and the suite BOM are bumped.
+Status: Phase 1 and Phase 2 merged, patch-tagged, and pinned in suite `v1.1.5`. Phase 3 not started.
 
 Scope: `pdftools` + all 10 sibling tool repos in `/Users/marekkowalczyk/repos/`.
 
@@ -125,3 +125,8 @@ Scope: `pdftools` + all 10 sibling tool repos in `/Users/marekkowalczyk/repos/`.
   - `pdfrem`: local cpdf 2.9.1 writes `/CPDFSTAMP`; squeezed files can grow after `-remove-text`, so the old size heuristic left stamps in place. Detection now greps `/CPDFSTAMP` (decompressing streams when needed) and keeps the size heuristic as fallback for unmarked/mock PDFs.
   - Verified: `make lint && make test` on `pdftools` (56/56); sibling suites `pdfa4` 44/44, `pdfbates` 29/29, `pdfclean` 37 bats + 12 unit, `pdflogo` 11/11, `pdfopen` 19 (1 skip), `pdfrem` 40/40, `pdfsecret` 23/23, `pdfstamp` 46/46, `pdfocr` 66 passed / 5 skipped.
   - Next: do not tag yet — commits are on a feature branch, tool `VERSION` strings and `pdftools` `VERSIONS` still pin the previous releases. Merge, bump patch versions, then tag + BOM.
+- **2026-12-19 — Phase 1+2 released as suite `v1.1.5`**:
+  - Merged `pdftools` #16 and the nine sibling Phase 1+2 PRs. Patch-bumped and tagged `pdfa4` `v1.1.2`, `pdfbates` `v1.0.1`, `pdfclean` `v2.0.1`, `pdflogo` `v1.2.1`, `pdfocr` `v1.6.1`, `pdfopen` `v1.0.1`, `pdfrem` `v1.0.2`, `pdfsecret` `v1.0.1`, `pdfstamp` `v1.2.2`. `mdtopdf` stayed at `v1.0.1`.
+  - Pinned those tags in `pdftools` `v1.1.5` and published the suite GitHub Release.
+  - Verified after the BOM: `make lint` clean; `make test` 56/56; sibling suites unchanged from the Phase 2 counts above, plus `pdflogo` visual placement.
+  - Next: Phase 3A. Rebase `pdfclean` PR #5 before merging it.
