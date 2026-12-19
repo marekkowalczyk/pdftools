@@ -134,3 +134,6 @@ Scope: `pdftools` + all 10 sibling tool repos in `/Users/marekkowalczyk/repos/`.
   - Merged `pdfclean` PR #5 onto current `master`, patch-bumped and tagged `pdfclean` `v2.0.2`, and pinned it in `pdftools` `v1.1.6`.
   - Verified: `make lint` clean; `make test` 56/56; `pdfclean` 41 bats + 15 unit; `pdftools doctor` 48 ok, 2 optional warnings, 0 failures.
   - Next: Phase 3A. Check out each tool's default branch before editing; pinned checkouts lag default-branch handoff notes.
+- **2026-12-19 — Re-close before Phase 3A**:
+  - Re-fetched suite remotes: clean trees, no open PRs, `v1.1.6` published. Re-measured `make lint` clean; `make test` 56/56; `pdfclean` 41 bats + 15 unit; doctor 48 ok / 2 optional warnings / 0 failures.
+  - Next: Phase 3A on default branches.

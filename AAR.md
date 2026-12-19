@@ -2,6 +2,24 @@
 
 Continuous improvement log. Each session ends with a brief review: what went well, what didn't, what to change. This is the POOGI (Process Of Ongoing Improvement) record for this project.
 
+## 2026-12-19 — Re-close after v1.1.6 handoff
+
+**What went well:**
+- Re-fetch of all 11 suite remotes found clean trees, zero unpushed commits, and no open PRs; `v1.1.6` and `pdfclean` `v2.0.2` GitHub Releases are published.
+- Re-measured: `make lint` clean; `make test` 56/56; `pdfclean` 41 bats + 15 unit; `pdftools doctor` 48 ok / 2 optional warnings / 0 failures.
+
+**What didn't go well:**
+- **User correction:** a finished merge/test/tag/release chain was reported as hanging. The command had already published `v1.1.6`; `make test` in that chain takes about a minute and the approval wait made it look stuck.
+- Detached pin checkouts still carried tag-era `NEXT-SESSION.md` files that said "push the unpushed commit", even after default-branch notes were current. **User correction:** asked to close again just in case.
+- `pdfa4`, `pdfrem`, and `pdfstamp` default-branch notes still named suite `v1.1.5`.
+
+**What we'll do differently:**
+- Before calling a merge/release command hung, check `gh pr view` and `gh release view`; do not re-run a chain that already tagged.
+- After `pdftools update`, check out each tool default branch before reading `NEXT-SESSION.md` — **recurring** with the earlier 2026-12-19 handoff; already in Process notes.
+- After a suite BOM, bump the suite pin named in every tool `NEXT-SESSION.md` current-state line, not only the Phase 3A repos.
+
+---
+
 ## 2026-12-19 — pdfclean PR #5 merge, v2.0.2, suite v1.1.6, Phase 3 handoff
 
 **What went well:**

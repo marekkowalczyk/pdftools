@@ -5,6 +5,7 @@
 - [x] ~~Merged `pdfclean` PR #5 (signed-PDF skips exit 0; streaming `--batch` optimizer worker) onto current `master`~~
 - [x] ~~Released `pdfclean` `v2.0.2` and pinned it in suite `v1.1.6`~~
 - [x] ~~Verified: `make lint` clean; `make test` 56/56; `pdfclean` 41 bats + 15 unit; `pdftools doctor` 48 ok, 2 optional warnings, 0 failures~~
+- [x] ~~Re-close: remotes clean, no open PRs, default-branch handoff notes current~~
 
 ## Immediate
 
@@ -36,9 +37,11 @@
 - Suite release = BOM: bump `VERSIONS` + `VERSION` + `CHANGELOG.md` + `README.md` + `docs/index.html` + `RELEASE-QUEUE.md` + GitHub Release in the same sitting; run `make lint && make test` before tagging.
 - After merging a review phase, patch-bump each changed tool, tag, then cut the suite BOM before starting the next phase. Do not archive while sibling work is still unmerged or unpinned.
 - If a tool PR lands on `master` after the last tag, patch-bump, tag, and pin it in a suite BOM before starting the next review phase.
+- After a suite BOM, update the suite pin named in every tool `NEXT-SESSION.md` current-state line.
 - Do not tag feature-branch SHAs whose `VERSION` / `VERSIONS` still name the previous release.
 - Before opening a tool PR, merge or rebase the default branch if the feature branch is behind.
 - Read a tool's `NEXT-SESSION.md` from the default branch, not from a detached pin checkout.
+- If a merge/release command looks hung, check `gh pr view` and `gh release view` before re-running; `make test` in that chain takes about a minute.
 - Commit each review phase before starting the next; rename the branch if the name no longer matches the work.
 - Run suite bats/`make test` outside the sandbox; git `Operation not permitted` under bats tmp is an environment failure, not a product failure.
 - `pdflogo` visual `make test` needs Homebrew `python3` with Pillow. `bash -lc` resolves Apple `/usr/bin/python3`, which has no PIL.
