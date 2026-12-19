@@ -1,7 +1,7 @@
 # pdftools Suite Review & Improvement Plan
 
 Created: 2026-12-18
-Status: Phase 1 and Phase 2 merged, patch-tagged, and pinned in suite `v1.1.5`. Phase 3 not started.
+Status: Phase 1 and Phase 2 merged, patch-tagged, and pinned in suite `v1.1.5`. `pdfclean` `v2.0.2` is pinned in suite `v1.1.6`. Phase 3 not started.
 
 Scope: `pdftools` + all 10 sibling tool repos in `/Users/marekkowalczyk/repos/`.
 
@@ -130,3 +130,7 @@ Scope: `pdftools` + all 10 sibling tool repos in `/Users/marekkowalczyk/repos/`.
   - Pinned those tags in `pdftools` `v1.1.5` and published the suite GitHub Release.
   - Verified after the BOM: `make lint` clean; `make test` 56/56; sibling suites unchanged from the Phase 2 counts above, plus `pdflogo` visual placement.
   - Next: Phase 3A. Rebase `pdfclean` PR #5 before merging it.
+- **2026-12-19 — pdfclean PR #5 released as suite `v1.1.6`**:
+  - Merged `pdfclean` PR #5 onto current `master`, patch-bumped and tagged `pdfclean` `v2.0.2`, and pinned it in `pdftools` `v1.1.6`.
+  - Verified: `make lint` clean; `make test` 56/56; `pdfclean` 41 bats + 15 unit; `pdftools doctor` 48 ok, 2 optional warnings, 0 failures.
+  - Next: Phase 3A. Check out each tool's default branch before editing; pinned checkouts lag default-branch handoff notes.
