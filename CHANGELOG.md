@@ -2,6 +2,14 @@
 
 All notable changes to the **pdftools** suite (installer + bill of materials) are recorded here. Individual tools keep their own changelogs and semver tags.
 
+## [1.1.5] — 2026-12-19
+
+### Changed
+
+- Pin Phase 1+2 tool releases: `pdfclean` `v2.0.1`, `pdflogo` `v1.2.1`, `pdfstamp` `v1.2.2`, `pdfrem` `v1.0.2`, `pdfbates` `v1.0.1`, `pdfsecret` `v1.0.1`, `pdfocr` `v1.6.1`, `pdfa4` `v1.1.2`, `pdfopen` `v1.0.1`
+- Faster vendored glob helper (`./a.pdf` equals `a.pdf`) and `pdftools doctor` checks for helper drift, `mdtopdf` `rg`, and `pdfclean` `.venv/bin/python3`
+- Skip `git fetch --tags` on pinned `update` when a tool is already at its pin
+
 ## [1.1.4] — 2026-12-13
 
 ### Changed

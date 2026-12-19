@@ -1,13 +1,13 @@
 # pdftools bill of materials — tool=git-tag
 # Only pinned tools are installed by `pdftools install` (default pinned track).
 
-pdfclean=v2.0.0
-pdflogo=v1.2.0
-pdfstamp=v1.2.1
-pdfrem=v1.0.1
-pdfbates=v1.0.0
-pdfsecret=v1.0.0
+pdfclean=v2.0.1
+pdflogo=v1.2.1
+pdfstamp=v1.2.2
+pdfrem=v1.0.2
+pdfbates=v1.0.1
+pdfsecret=v1.0.1
 mdtopdf=v1.0.1
-pdfocr=v1.6.0
-pdfa4=v1.1.1
-pdfopen=v1.0.0
+pdfocr=v1.6.1
+pdfa4=v1.1.2
+pdfopen=v1.0.1
