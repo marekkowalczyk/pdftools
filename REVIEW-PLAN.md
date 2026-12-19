@@ -138,6 +138,6 @@ Scope: `pdftools` + all 10 sibling tool repos in `/Users/marekkowalczyk/repos/`.
   - Re-fetched suite remotes: clean trees, no open PRs, `v1.1.6` published. Re-measured `make lint` clean; `make test` 56/56; `pdfclean` 41 bats + 15 unit; doctor 48 ok / 2 optional warnings / 0 failures.
   - Next: Phase 3A on default branches.
 - **2026-12-19 — Phase 3A implemented, not released**:
-  - `pdflogo`, `mdtopdf`, and `pdfocr` changes are on `cursor/phase-3a-conventions-ab05` and opened as PRs. `VERSION` strings are unchanged.
+  - Tool PRs: [pdflogo #9](https://github.com/marekkowalczyk/pdflogo/pull/9), [mdtopdf #38](https://github.com/marekkowalczyk/mdtopdf/pull/38), [pdfocr #12](https://github.com/marekkowalczyk/pdfocr/pull/12). `VERSION` strings are unchanged.
   - Verified: `pdflogo` bats 21/21; `mdtopdf` bats 10/10 plus `test_draft_suffix.sh`; `pdfocr` pytest excluding `real_ocr` 62 passed, 7 skipped, 2 deselected on this Linux runner.
   - Next: merge the tool PRs, patch-bump and tag each changed tool, then cut the suite BOM. Do not start Phase 3B until those pins land.
