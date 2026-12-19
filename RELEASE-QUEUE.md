@@ -8,16 +8,16 @@ Design notes are held privately until custom domain(s) are registered (avoids le
 
 | # | Tool | Status | Notes |
 |---|------|--------|-------|
-| — | pdfa4 | done | public + v1.1.2 (pinned in suite v1.1.5) |
-| — | pdfocr | done | public + v1.6.1 (pinned in suite v1.1.5) |
-| — | pdfopen | done | public + v1.0.1 (pinned in suite v1.1.5) |
-| 1 | pdfstamp | done | v1.2.2 tagged & released (pinned in suite v1.1.5) |
-| 2 | pdfrem | done | v1.0.2 tagged & released (pinned in suite v1.1.5) |
-| 3 | pdflogo | done | v1.2.1 tagged & released (pinned in suite v1.1.5) |
-| 4 | pdfbates | done | public + v1.0.1 (pinned in suite v1.1.5) |
-| 5 | pdfsecret | done | public + v1.0.1 (pinned in suite v1.1.5) |
-| 6 | pdfclean | done | v2.0.1 tagged & released (pinned in suite v1.1.5) |
-| 7 | mdtopdf | done | v1.0.1 tagged & released (pinned in suite v1.1.5) |
+| — | pdfa4 | done | public + v1.1.2 (pinned in suite v1.1.6) |
+| — | pdfocr | done | public + v1.6.1 (pinned in suite v1.1.6) |
+| — | pdfopen | done | public + v1.0.1 (pinned in suite v1.1.6) |
+| 1 | pdfstamp | done | v1.2.2 tagged & released (pinned in suite v1.1.6) |
+| 2 | pdfrem | done | v1.0.2 tagged & released (pinned in suite v1.1.6) |
+| 3 | pdflogo | done | v1.2.1 tagged & released (pinned in suite v1.1.6) |
+| 4 | pdfbates | done | public + v1.0.1 (pinned in suite v1.1.6) |
+| 5 | pdfsecret | done | public + v1.0.1 (pinned in suite v1.1.6) |
+| 6 | pdfclean | done | v2.0.2 tagged & released (pinned in suite v1.1.6) |
+| 7 | mdtopdf | done | v1.0.1 tagged & released (pinned in suite v1.1.6) |
 
 ## Per-session checklist
 

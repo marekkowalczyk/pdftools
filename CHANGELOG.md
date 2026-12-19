@@ -2,6 +2,12 @@
 
 All notable changes to the **pdftools** suite (installer + bill of materials) are recorded here. Individual tools keep their own changelogs and semver tags.
 
+## [1.1.6] — 2026-12-19
+
+### Changed
+
+- Pin `pdfclean` to `v2.0.2` (signed-PDF skips exit 0; multi-file runs stream through one Python `--batch` worker)
+
 ## [1.1.5] — 2026-12-19
 
 ### Changed
