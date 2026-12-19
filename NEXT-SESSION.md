@@ -6,10 +6,11 @@
 - [x] ~~Released `pdfclean` `v2.0.2` and pinned it in suite `v1.1.6`~~
 - [x] ~~Verified: `make lint` clean; `make test` 56/56; `pdfclean` 41 bats + 15 unit; `pdftools doctor` 48 ok, 2 optional warnings, 0 failures~~
 - [x] ~~Re-close: remotes clean, no open PRs, default-branch handoff notes current~~
+- [x] ~~Merged Phase 3A tool PRs: `pdflogo` #9, `mdtopdf` #38, `pdfocr` #12. Not yet patch-tagged or pinned~~
 
 ## Immediate
 
-- Phase 3A is implemented and waiting on [pdflogo #9](https://github.com/marekkowalczyk/pdflogo/pull/9), [mdtopdf #38](https://github.com/marekkowalczyk/mdtopdf/pull/38), and [pdfocr #12](https://github.com/marekkowalczyk/pdfocr/pull/12). After those merge, patch-bump, tag, and pin them in a suite BOM before starting Phase 3B.
+- Phase 3A tool PRs are merged: [pdflogo #9](https://github.com/marekkowalczyk/pdflogo/pull/9), [mdtopdf #38](https://github.com/marekkowalczyk/mdtopdf/pull/38), and [pdfocr #12](https://github.com/marekkowalczyk/pdfocr/pull/12). Patch-bump, tag, and pin them in a suite BOM before starting Phase 3B.
 - `mdtopdf` no longer sources tracked `mdtopdf.conf`. Copy previous personal defaults into `${XDG_CONFIG_HOME:-$HOME/.config}/mdtopdf/config` if daily conversion should keep `lang=pl`, logo, stamp, and the previous author string.
 - Keep 3B flags and 3C new tools on later sittings.
 - Before editing a tool, check out that repo's default branch and pull. Pinned `pdftools update` leaves siblings detached at tags, and those tags still carry older `NEXT-SESSION.md` files.
@@ -24,7 +25,6 @@
 ## Carried over
 
 - Consider a `dev/` scaffold for new tools (`CONVENTIONS.md` checklist already covers suite wiring).
-- Optional: point `mdtopdf`'s post-convert open at `pdfopen` instead of generic `open`.
 
 ## Current state
 
@@ -32,7 +32,7 @@
 - `make test`: 56/56 bats tests pass (`tests/pdftools.bats` + `lib/tests/pdftools-globs.bats`).
 - `make lint`: 0 shellcheck warnings.
 - `pdftools doctor`: 48 ok, 2 optional warnings (`mdtopdf` `tag`, `pdfocr` pymupdf), 0 failures.
-- Phase 3A of `REVIEW-PLAN.md` is implemented on unreleased tool PRs. Phase 3B and 3C are not started.
+- Phase 3A of `REVIEW-PLAN.md` is merged on the tool default branches and not released. Phase 3B and 3C are not started.
 
 ## Process notes
 
