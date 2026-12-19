@@ -9,7 +9,9 @@
 
 ## Immediate
 
-- Start Phase 3 of `REVIEW-PLAN.md` with 3A convention alignment (`pdflogo`, `mdtopdf`, `pdfocr` hooks). Keep 3B flags and 3C new tools on later sittings.
+- Phase 3A is implemented and waiting on tool PRs: `pdflogo`, `mdtopdf`, and `pdfocr` on `cursor/phase-3a-conventions-ab05`. After those merge, patch-bump, tag, and pin them in a suite BOM before starting Phase 3B.
+- `mdtopdf` no longer sources tracked `mdtopdf.conf`. Copy previous personal defaults into `${XDG_CONFIG_HOME:-$HOME/.config}/mdtopdf/config` if daily conversion should keep `lang=pl`, logo, stamp, and the previous author string.
+- Keep 3B flags and 3C new tools on later sittings.
 - Before editing a tool, check out that repo's default branch and pull. Pinned `pdftools update` leaves siblings detached at tags, and those tags still carry older `NEXT-SESSION.md` files.
 
 ## Follow-ups
@@ -30,7 +32,7 @@
 - `make test`: 56/56 bats tests pass (`tests/pdftools.bats` + `lib/tests/pdftools-globs.bats`).
 - `make lint`: 0 shellcheck warnings.
 - `pdftools doctor`: 48 ok, 2 optional warnings (`mdtopdf` `tag`, `pdfocr` pymupdf), 0 failures.
-- Phase 3 of `REVIEW-PLAN.md` is not started.
+- Phase 3A of `REVIEW-PLAN.md` is implemented on unreleased tool PRs. Phase 3B and 3C are not started.
 
 ## Process notes
 

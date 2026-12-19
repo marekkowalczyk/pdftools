@@ -1,7 +1,7 @@
 # pdftools Suite Review & Improvement Plan
 
 Created: 2026-12-18
-Status: Phase 1 and Phase 2 merged, patch-tagged, and pinned in suite `v1.1.5`. `pdfclean` `v2.0.2` is pinned in suite `v1.1.6`. Phase 3 not started.
+Status: Phase 1 and Phase 2 merged, patch-tagged, and pinned in suite `v1.1.5`. `pdfclean` `v2.0.2` is pinned in suite `v1.1.6`. Phase 3A implemented on tool PRs and not released. Phase 3B and 3C not started.
 
 Scope: `pdftools` + all 10 sibling tool repos in `/Users/marekkowalczyk/repos/`.
 
@@ -77,20 +77,20 @@ Scope: `pdftools` + all 10 sibling tool repos in `/Users/marekkowalczyk/repos/`.
 ## Phase 3: Alignment & High-Value Features
 
 ### 3A. CONVENTIONS.md Alignment
-- [ ] **`pdflogo`**:
+- [x] **`pdflogo`**:
   - Add `--dry-run` / `-n` and `--all` / `-a` / `.` batch mode.
   - Preserve `chmod` and `xattr` on in-place swap.
   - Include `cpdf` version in `-V` / `--version`.
   - Normalize leading-`-` filenames (`./$file`), check `[ -s "$tmp" ]`, add `INT`/`TERM` trap for per-file `$tmp`.
   - Add `hooks/pre-commit` and expand bats tests.
-- [ ] **`mdtopdf`**:
+- [x] **`mdtopdf`**:
   - Fix symlink resolution using `realpath "${BASH_SOURCE[0]}"`.
   - Extract YAML front matter block once and parse all fields in a single `yq` call (supports YAML list `keywords` too).
   - Align CLI flags & behavior with `CONVENTIONS.md`: `-v`/`--verbose`, `-q`/`--quiet`, `-V`/`--version` (remove `-v` alias for version), Rule of Silence, `mdtopdf:` error prefix, aggregate exit status across batch files, `--` before filenames in `pandoc`/`exiftool`/`tag`, add `rg` check to `check_dependencies()`.
   - Migrate personal config from tracked `mdtopdf.conf` to brand-neutral XDG config (`~/.config/mdtopdf/config`) with safe `key=value` parsing (matching `pdflogo v1.2.0`), keeping backward-compatible defaults.
   - Prefer `pdfopen` when available (falling back to `MDTOPDF_OPENER` / `open`).
   - Add `hooks/pre-commit` and bats test suite (`tests/mdtopdf.bats`).
-- [ ] **`pdfocr`**:
+- [x] **`pdfocr`**:
   - Add `hooks/pre-commit` (running pytest excluding `real_ocr`).
 
 ### 3B. High-Value New Features
@@ -137,3 +137,7 @@ Scope: `pdftools` + all 10 sibling tool repos in `/Users/marekkowalczyk/repos/`.
 - **2026-12-19 — Re-close before Phase 3A**:
   - Re-fetched suite remotes: clean trees, no open PRs, `v1.1.6` published. Re-measured `make lint` clean; `make test` 56/56; `pdfclean` 41 bats + 15 unit; doctor 48 ok / 2 optional warnings / 0 failures.
   - Next: Phase 3A on default branches.
+- **2026-12-19 — Phase 3A implemented, not released**:
+  - `pdflogo`, `mdtopdf`, and `pdfocr` changes are on `cursor/phase-3a-conventions-ab05` and opened as PRs. `VERSION` strings are unchanged.
+  - Verified: `pdflogo` bats 21/21; `mdtopdf` bats 10/10 plus `test_draft_suffix.sh`; `pdfocr` pytest excluding `real_ocr` 62 passed, 7 skipped, 2 deselected on this Linux runner.
+  - Next: merge the tool PRs, patch-bump and tag each changed tool, then cut the suite BOM. Do not start Phase 3B until those pins land.
