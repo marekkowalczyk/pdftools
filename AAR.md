@@ -2,6 +2,25 @@
 
 Continuous improvement log. Each session ends with a brief review: what went well, what didn't, what to change. This is the POOGI (Process Of Ongoing Improvement) record for this project.
 
+## 2026-12-19 — pdfclean PR #5 merge, v2.0.2, suite v1.1.6, Phase 3 handoff
+
+**What went well:**
+- Merging `origin/master` into the conflicting PR kept the signed-skip exit 0 and streaming `--batch` worker while retaining v2.0.1 Stage 2 input selection, so the later squash merge did not drop either side.
+- The patch bump landed only after `VERSION` still said `2.0.1` on merged master; tag `v2.0.2` and suite `v1.1.6` then shipped together with the usual BOM files.
+- Re-measured after the pin: `make lint` clean; `make test` 56/56; `pdfclean` 41 bats + 15 unit; `pdftools doctor` 48 ok / 2 optional warnings / 0 failures.
+
+**What didn't go well:**
+- The previous close left `pdfclean` PR #5 as a follow-up. After the conflict fix and merge, master was still unreleased and unpinned, and the handoff files still told the next session to rebase that PR. **User correction:** archive was proposed only after being asked whether remotes were up to date.
+- Pinned `pdftools update` checkouts carry the tag's `NEXT-SESSION.md`, which lags the later docs-only close commits on the default branches.
+- This close is partly reconstructed after context compaction.
+
+**What we'll do differently:**
+- If a tool PR lands on `master` after the last tag, patch-bump, tag, and pin it in a suite BOM before starting the next review phase — promoted to `NEXT-SESSION.md` Process notes.
+- After a suite merge, do not archive until sibling PRs are merged, patch tags exist, and `VERSIONS` pins those tags — **recurring (4th)** with 2026-12-13, 2026-12-18, and earlier 2026-12-19; already in Process notes, still missed until asked.
+- Before Phase 3A edits, check out the tool default branch and read `NEXT-SESSION.md` there — promoted to `NEXT-SESSION.md` Process notes.
+
+---
+
 ## 2026-12-19 — Phase 1+2 merge, patch tags, suite v1.1.5, Phase 3 handoff
 
 **What went well:**
