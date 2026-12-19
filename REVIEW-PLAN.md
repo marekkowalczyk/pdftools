@@ -1,7 +1,7 @@
 # pdftools Suite Review & Improvement Plan
 
 Created: 2026-12-18
-Status: Phase 1 and Phase 2 merged, patch-tagged, and pinned in suite `v1.1.5`. `pdfclean` `v2.0.2` is pinned in suite `v1.1.6`. Phase 3A implemented on tool PRs and not released. Phase 3B and 3C not started.
+Status: Phase 1 and Phase 2 merged, patch-tagged, and pinned in suite `v1.1.5`. `pdfclean` `v2.0.2` is pinned in suite `v1.1.6`. Phase 3A tool PRs merged and not released. Phase 3B and 3C not started.
 
 Scope: `pdftools` + all 10 sibling tool repos in `/Users/marekkowalczyk/repos/`.
 
@@ -141,3 +141,6 @@ Scope: `pdftools` + all 10 sibling tool repos in `/Users/marekkowalczyk/repos/`.
   - Tool PRs: [pdflogo #9](https://github.com/marekkowalczyk/pdflogo/pull/9), [mdtopdf #38](https://github.com/marekkowalczyk/mdtopdf/pull/38), [pdfocr #12](https://github.com/marekkowalczyk/pdfocr/pull/12). `VERSION` strings are unchanged.
   - Verified: `pdflogo` bats 21/21; `mdtopdf` bats 10/10 plus `test_draft_suffix.sh`; `pdfocr` pytest excluding `real_ocr` 62 passed, 7 skipped, 2 deselected on this Linux runner.
   - Next: merge the tool PRs, patch-bump and tag each changed tool, then cut the suite BOM. Do not start Phase 3B until those pins land.
+- **2026-12-19 — Phase 3A tool PRs merged, not released**:
+  - Merged [pdflogo #9](https://github.com/marekkowalczyk/pdflogo/pull/9), [mdtopdf #38](https://github.com/marekkowalczyk/mdtopdf/pull/38), and [pdfocr #12](https://github.com/marekkowalczyk/pdfocr/pull/12). `VERSION` strings and suite pins are unchanged.
+  - Next: patch-bump and tag `pdflogo`, `mdtopdf`, and `pdfocr`, then cut the suite BOM. Do not start Phase 3B until those pins land.
