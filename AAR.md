@@ -2,6 +2,26 @@
 
 Continuous improvement log. Each session ends with a brief review: what went well, what didn't, what to change. This is the POOGI (Process Of Ongoing Improvement) record for this project.
 
+## 2026-12-19 — Phase 1+2 merge, patch tags, suite v1.1.5, Phase 3 handoff
+
+**What went well:**
+- Merging `pdftools` first made the sibling glob-helper drift visible, so the nine unpublished tool branches were pushed, reviewed as PRs, and squash-merged before any tag.
+- Patch `VERSION` bumps landed in a separate sitting after the behavior merges, then tool tags, GitHub Releases, and the `pdftools` `v1.1.5` BOM (`VERSIONS` + `VERSION` + `CHANGELOG.md` + `README.md` + `docs/index.html` + `RELEASE-QUEUE.md`) shipped together.
+- Re-measured suites after the BOM: `make lint` clean; `make test` 56/56; sibling suites `pdfa4` 44/44, `pdfbates` 29/29, `pdfclean` 37 bats + 12 unit, `pdflogo` 11/11 plus visual placement, `pdfopen` 19 (1 skip), `pdfrem` 40/40, `pdfsecret` 23/23, `pdfstamp` 46/46, `pdfocr` 66 passed / 5 skipped.
+
+**What didn't go well:**
+- The previous close left sibling Phase 1+2 commits local-only and `NEXT-SESSION.md` still saying "nothing has been published" after `pdftools` `#16` had already merged. Archive was not actually safe.
+- `pdfocr` was one docs commit behind `origin/master`; opening the PR without merging that first would have dropped backlog notes.
+- `bash -lc` uses Apple `/usr/bin/python3` without Pillow, so `pdflogo` `make test` failed until the visual check ran under Homebrew `python3`.
+- This close is partly reconstructed after context compaction.
+
+**What we'll do differently:**
+- After a suite merge, do not archive until sibling PRs are merged, patch tags exist, and `VERSIONS` pins those tags — **recurring (3rd)** with 2026-12-13 and 2026-12-18; promoted to `NEXT-SESSION.md` Process notes.
+- Before opening a tool PR, merge or rebase the default branch if the feature branch is behind.
+- Run `pdflogo` `make test` with Homebrew `python3` on `PATH` (`python3 -c 'import PIL'`), not a login shell that resolves `/usr/bin/python3`.
+
+---
+
 ## 2026-12-18 — Suite review Phase 1+2: correctness, helpers, session close
 
 **What went well:**
