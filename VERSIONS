@@ -2,12 +2,12 @@
 # Only pinned tools are installed by `pdftools install` (default pinned track).
 
 pdfclean=v2.0.2
-pdflogo=v1.2.1
+pdflogo=v1.2.2
 pdfstamp=v1.2.2
 pdfrem=v1.0.2
 pdfbates=v1.0.1
 pdfsecret=v1.0.1
-mdtopdf=v1.0.1
-pdfocr=v1.6.1
+mdtopdf=v1.0.2
+pdfocr=v1.6.2
 pdfa4=v1.1.2
 pdfopen=v1.0.1

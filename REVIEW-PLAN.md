@@ -1,7 +1,7 @@
 # pdftools Suite Review & Improvement Plan
 
 Created: 2026-12-18
-Status: Phase 1 and Phase 2 merged, patch-tagged, and pinned in suite `v1.1.5`. `pdfclean` `v2.0.2` is pinned in suite `v1.1.6`. Phase 3A tool PRs merged and not released. Phase 3B and 3C not started.
+Status: Phase 1 and Phase 2 merged, patch-tagged, and pinned in suite `v1.1.5`. `pdfclean` `v2.0.2` is pinned in suite `v1.1.6`. Phase 3A tool releases `pdflogo` `v1.2.2`, `mdtopdf` `v1.0.2`, and `pdfocr` `v1.6.2` are pinned in suite `v1.1.7`. Phase 3B and 3C not started.
 
 Scope: `pdftools` + all 10 sibling tool repos in `/Users/marekkowalczyk/repos/`.
 
@@ -144,3 +144,6 @@ Scope: `pdftools` + all 10 sibling tool repos in `/Users/marekkowalczyk/repos/`.
 - **2026-12-19 — Phase 3A tool PRs merged, not released**:
   - Merged [pdflogo #9](https://github.com/marekkowalczyk/pdflogo/pull/9), [mdtopdf #38](https://github.com/marekkowalczyk/mdtopdf/pull/38), and [pdfocr #12](https://github.com/marekkowalczyk/pdfocr/pull/12). `VERSION` strings and suite pins are unchanged.
   - Next: patch-bump and tag `pdflogo`, `mdtopdf`, and `pdfocr`, then cut the suite BOM. Do not start Phase 3B until those pins land.
+- **2026-12-22 — Phase 3A released as suite `v1.1.7`**:
+  - Tagged and published `pdflogo` `v1.2.2`, `mdtopdf` `v1.0.2`, and `pdfocr` `v1.6.2` from the VERSION-bump merges, then pinned those tags in the `pdftools` `v1.1.7` BOM.
+  - Next: after the suite tag and GitHub Release, update the suite pin in every tool `NEXT-SESSION.md`. Do not start Phase 3B until that handoff is current.

@@ -4,13 +4,14 @@
 
 - [x] ~~Merged `pdfclean` PR #5 (signed-PDF skips exit 0; streaming `--batch` optimizer worker) onto current `master`~~
 - [x] ~~Released `pdfclean` `v2.0.2` and pinned it in suite `v1.1.6`~~
-- [x] ~~Verified: `make lint` clean; `make test` 56/56; `pdfclean` 41 bats + 15 unit; `pdftools doctor` 48 ok, 2 optional warnings, 0 failures~~
-- [x] ~~Re-close: remotes clean, no open PRs, default-branch handoff notes current~~
-- [x] ~~Merged Phase 3A tool PRs: `pdflogo` #9, `mdtopdf` #38, `pdfocr` #12. Not yet patch-tagged or pinned~~
+- [x] ~~Merged Phase 3A tool PRs: `pdflogo` #9, `mdtopdf` #38, `pdfocr` #12~~
+- [x] ~~Patch-bumped and tagged `pdflogo` `v1.2.2`, `mdtopdf` `v1.0.2`, and `pdfocr` `v1.6.2`, and published those GitHub Releases~~
+- [x] ~~Pinned those tags in the suite `v1.1.7` BOM on this branch~~
 
 ## Immediate
 
-- Phase 3A tool PRs are merged: [pdflogo #9](https://github.com/marekkowalczyk/pdflogo/pull/9), [mdtopdf #38](https://github.com/marekkowalczyk/mdtopdf/pull/38), and [pdfocr #12](https://github.com/marekkowalczyk/pdfocr/pull/12). Patch-bump, tag, and pin them in a suite BOM before starting Phase 3B.
+- Merge this `v1.1.7` BOM, then tag `pdftools` `v1.1.7` on the merge commit and publish the suite GitHub Release. Do not tag the feature branch.
+- After the suite release, update the suite pin in every tool `NEXT-SESSION.md` current-state line.
 - `mdtopdf` no longer sources tracked `mdtopdf.conf`. Copy previous personal defaults into `${XDG_CONFIG_HOME:-$HOME/.config}/mdtopdf/config` if daily conversion should keep `lang=pl`, logo, stamp, and the previous author string.
 - Keep 3B flags and 3C new tools on later sittings.
 - Before editing a tool, check out that repo's default branch and pull. Pinned `pdftools update` leaves siblings detached at tags, and those tags still carry older `NEXT-SESSION.md` files.
@@ -28,11 +29,13 @@
 
 ## Current state
 
-- Suite release on GitHub is `v1.1.6`. Pins: `pdfclean=v2.0.2`, `pdflogo=v1.2.1`, `pdfstamp=v1.2.2`, `pdfrem=v1.0.2`, `pdfbates=v1.0.1`, `pdfsecret=v1.0.1`, `mdtopdf=v1.0.1`, `pdfocr=v1.6.1`, `pdfa4=v1.1.2`, `pdfopen=v1.0.1`.
+- Suite files on this branch are `v1.1.7`. Pins: `pdfclean=v2.0.2`, `pdflogo=v1.2.2`, `pdfstamp=v1.2.2`, `pdfrem=v1.0.2`, `pdfbates=v1.0.1`, `pdfsecret=v1.0.1`, `mdtopdf=v1.0.2`, `pdfocr=v1.6.2`, `pdfa4=v1.1.2`, `pdfopen=v1.0.1`.
+- Tool GitHub Releases are published: [pdflogo v1.2.2](https://github.com/marekkowalczyk/pdflogo/releases/tag/v1.2.2), [mdtopdf v1.0.2](https://github.com/marekkowalczyk/mdtopdf/releases/tag/v1.0.2), [pdfocr v1.6.2](https://github.com/marekkowalczyk/pdfocr/releases/tag/v1.6.2).
+- The published suite GitHub Release stays `v1.1.6` until this BOM merges and `v1.1.7` is tagged.
 - `make test`: 56/56 bats tests pass (`tests/pdftools.bats` + `lib/tests/pdftools-globs.bats`).
 - `make lint`: 0 shellcheck warnings.
-- `pdftools doctor`: 48 ok, 2 optional warnings (`mdtopdf` `tag`, `pdfocr` pymupdf), 0 failures.
-- Phase 3A of `REVIEW-PLAN.md` is merged on the tool default branches and not released. Phase 3B and 3C are not started.
+- `pdftools doctor` on the last Mac close: 48 ok, 2 optional warnings (`mdtopdf` `tag`, `pdfocr` pymupdf), 0 failures. This Linux runner only sees the suite checkout, so its doctor summary is not that baseline.
+- Phase 3A of `REVIEW-PLAN.md` is tagged on the three tools. Phase 3B and 3C are not started.
 
 ## Process notes
 

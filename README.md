@@ -2,7 +2,7 @@
 
 A **versioned suite** of Unix CLI tools for PDF document production. Each tool lives in its own repository and ships its own releases. This repository is the **bundle**: installer, conventions, and a bill of materials (BOM) that pins which tool versions belong together.
 
-**Current suite release:** [v1.1.6](https://github.com/marekkowalczyk/pdftools/releases/tag/v1.1.6)  
+**Current suite release:** [v1.1.7](https://github.com/marekkowalczyk/pdftools/releases/tag/v1.1.7)  
 **Site:** [marekkowalczyk.github.io/pdftools](https://marekkowalczyk.github.io/pdftools/)
 
 ## Tools
@@ -10,9 +10,9 @@ A **versioned suite** of Unix CLI tools for PDF document production. Each tool l
 | Tool | What it does | Suite pin |
 |------|--------------|-----------|
 | [pdfclean](https://github.com/marekkowalczyk/pdfclean) | Surgical image and structural PDF compression | v2.0.2 |
-| [mdtopdf](https://github.com/marekkowalczyk/mdtopdf) | Convert Markdown to PDF via Pandoc | v1.0.1 |
-| [pdfocr](https://github.com/marekkowalczyk/pdfocr) | Extract PDFs to Markdown + figures (Mistral OCR, Chandra, PyMuPDF, pdftotext) | v1.6.1 |
-| [pdflogo](https://github.com/marekkowalczyk/pdflogo) | Stamp a logo onto a PDF | v1.2.1 |
+| [mdtopdf](https://github.com/marekkowalczyk/mdtopdf) | Convert Markdown to PDF via Pandoc | v1.0.2 |
+| [pdfocr](https://github.com/marekkowalczyk/pdfocr) | Extract PDFs to Markdown + figures (Mistral OCR, Chandra, PyMuPDF, pdftotext) | v1.6.2 |
+| [pdflogo](https://github.com/marekkowalczyk/pdflogo) | Stamp a logo onto a PDF | v1.2.2 |
 | [pdfstamp](https://github.com/marekkowalczyk/pdfstamp) | Add filename watermark to a PDF | v1.2.2 |
 | [pdfrem](https://github.com/marekkowalczyk/pdfrem) | Remove stamped-on text (e.g. from pdfstamp) from a PDF | v1.0.2 |
 | [pdfbates](https://github.com/marekkowalczyk/pdfbates) | Add Bates numbers to a PDF | v1.0.1 |
@@ -20,7 +20,7 @@ A **versioned suite** of Unix CLI tools for PDF document production. Each tool l
 | [pdfa4](https://github.com/marekkowalczyk/pdfa4) | Normalize pages to A4 (fit, white pad) | v1.1.2 |
 | [pdfopen](https://github.com/marekkowalczyk/pdfopen) | Open PDFs in PDF Expert | v1.0.1 |
 
-Pins live in [`VERSIONS`](VERSIONS). All 10 suite tools are pinned in `v1.1.6`.
+Pins live in [`VERSIONS`](VERSIONS). All 10 suite tools are pinned in `v1.1.7`.
 
 ## How the suite is versioned
 
