@@ -2,7 +2,22 @@
 
 Continuous improvement log. Each session ends with a brief review: what went well, what didn't, what to change. This is the POOGI (Process Of Ongoing Improvement) record for this project.
 
+## 2026-12-22 — Phase 3A tool tags and suite v1.1.7 BOM
+
+**What went well:**
+- VERSION-bump PRs landed on the default branches before tagging: `pdflogo` `v1.2.2` at `5bca255`, `mdtopdf` `v1.0.2` at `4d5426c`, `pdfocr` `v1.6.2` at `e38bc5f`.
+- Tool GitHub Releases were published from those tags before the suite BOM branch.
+
+**What didn't go well:**
+- The suite tag cannot move until the `v1.1.7` BOM merges. A feature-branch SHA is not the release.
+
+**What we'll do differently:**
+- After the BOM merge, tag `pdftools` `v1.1.7`, publish the suite GitHub Release, then bump the suite pin in every tool `NEXT-SESSION.md`.
+
+---
+
 ## 2026-12-19 — Re-close after v1.1.6 handoff
+
 
 **What went well:**
 - Re-fetch of all 11 suite remotes found clean trees, zero unpushed commits, and no open PRs; `v1.1.6` and `pdfclean` `v2.0.2` GitHub Releases are published.

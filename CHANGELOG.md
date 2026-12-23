@@ -2,6 +2,12 @@
 
 All notable changes to the **pdftools** suite (installer + bill of materials) are recorded here. Individual tools keep their own changelogs and semver tags.
 
+## [1.1.7] — 2026-12-22
+
+### Changed
+
+- Pin Phase 3A tool releases: `pdflogo` `v1.2.2` (dry-run, batch mode, mode and xattr preservation), `mdtopdf` `v1.0.2` (suite flags, one front-matter parse, XDG config), and `pdfocr` `v1.6.2` (pre-commit hook)
+
 ## [1.1.6] — 2026-12-19
 
 ### Changed
