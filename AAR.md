@@ -2,6 +2,17 @@
 
 Continuous improvement log. Each session ends with a brief review: what went well, what didn't, what to change. This is the POOGI (Process Of Ongoing Improvement) record for this project.
 
+## 2026-12-23 — Suite v1.1.7 tagged after the BOM merge
+
+**What went well:**
+- `pdftools` #24 merged with `VERSION` `1.1.7` and the Phase 3A pins. `make lint` and `make test` passed on that merge commit before the tag.
+- Tagged and published `v1.1.7` at `2f3a36e`.
+
+**What we'll do differently:**
+- After the suite tag, bump the suite pin in every tool `NEXT-SESSION.md` that names it. `pdfbates`, `pdfsecret`, and `pdfopen` have no such file.
+
+---
+
 ## 2026-12-22 — Phase 3A tool tags and suite v1.1.7 BOM
 
 **What went well:**
