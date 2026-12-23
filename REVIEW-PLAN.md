@@ -147,4 +147,5 @@ Scope: `pdftools` + all 10 sibling tool repos in `/Users/marekkowalczyk/repos/`.
 - **2026-12-22 — Phase 3A released as suite `v1.1.7`**:
   - Tagged and published `pdflogo` `v1.2.2`, `mdtopdf` `v1.0.2`, and `pdfocr` `v1.6.2` from the VERSION-bump merges, then pinned those tags in the `pdftools` `v1.1.7` BOM.
   - Tagged and published [`v1.1.7`](https://github.com/marekkowalczyk/pdftools/releases/tag/v1.1.7) on merge commit `2f3a36e`. `make lint` clean; `make test` 56/56.
-  - Next: update the suite pin in every tool `NEXT-SESSION.md` that names it. Do not start Phase 3B until that handoff is current.
+  - Updated the suite pin to `v1.1.7` in every tool `NEXT-SESSION.md` that names it. `pdfbates`, `pdfsecret`, and `pdfopen` have no `NEXT-SESSION.md`.
+  - Next: Phase 3B when the user asks. Do not start it from this handoff.
