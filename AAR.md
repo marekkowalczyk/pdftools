@@ -2,6 +2,16 @@
 
 Continuous improvement log. Each session ends with a brief review: what went well, what didn't, what to change. This is the POOGI (Process Of Ongoing Improvement) record for this project.
 
+## 2026-12-23 — Suite pin notes landed after v1.1.7
+
+**What went well:**
+- Every tool `NEXT-SESSION.md` that named the suite release now records `v1.1.7`. No open pull requests remain on the suite or those tool repos.
+
+**What we'll do differently:**
+- After the tool pin notes merge, close the suite `NEXT-SESSION.md` item that asked for those updates, so the next sitting does not repeat them.
+
+---
+
 ## 2026-12-23 — Suite v1.1.7 tagged after the BOM merge
 
 **What went well:**

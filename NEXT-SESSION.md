@@ -8,10 +8,10 @@
 - [x] ~~Patch-bumped and tagged `pdflogo` `v1.2.2`, `mdtopdf` `v1.0.2`, and `pdfocr` `v1.6.2`, and published those GitHub Releases~~
 - [x] ~~Pinned those tags in suite [`v1.1.7`](https://github.com/marekkowalczyk/pdftools/releases/tag/v1.1.7)~~
 - [x] ~~Verified on the merge commit: `make lint` clean; `make test` 56/56~~
+- [x] ~~Updated the suite pin to `v1.1.7` in every tool `NEXT-SESSION.md` that names it. `pdfbates`, `pdfsecret`, and `pdfopen` have no `NEXT-SESSION.md`.~~
 
 ## Immediate
 
-- Update the suite pin to `v1.1.7` in every tool `NEXT-SESSION.md` that names the suite release. `pdfbates`, `pdfsecret`, and `pdfopen` have no `NEXT-SESSION.md`.
 - `mdtopdf` no longer sources tracked `mdtopdf.conf`. Copy previous personal defaults into `${XDG_CONFIG_HOME:-$HOME/.config}/mdtopdf/config` if daily conversion should keep `lang=pl`, logo, stamp, and the previous author string.
 - Keep 3B flags and 3C new tools on later sittings.
 - Before editing a tool, check out that repo's default branch and pull. Pinned `pdftools update` leaves siblings detached at tags, and those tags still carry older `NEXT-SESSION.md` files.
